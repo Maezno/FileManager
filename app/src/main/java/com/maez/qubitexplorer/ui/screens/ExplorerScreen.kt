@@ -11,6 +11,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import com.maez.qubitexplorer.ui.theme.Motion
+import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.filled.Usb
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -227,6 +229,7 @@ fun ExplorerScreen(
     val revealPath by viewModel.revealPath.collectAsState()
     val savedConnections by viewModel.savedConnections.collectAsState()
     val confirmBeforeDelete by viewModel.confirmBeforeDelete.collectAsState()
+    val storageVolumes by viewModel.storageVolumes.collectAsState()
 
     ExplorerScreenContent(
         currentPath = currentPath,
@@ -257,6 +260,8 @@ fun ExplorerScreen(
         onConnectAndBrowseNetwork = { viewModel.connectAndBrowseNetwork(it) },
         onResetTabToRoot = { key, conn, subFolder -> viewModel.resetTabToRoot(key, subFolder = subFolder, conn = conn) },
         onOpenQuickLocalFolder = { viewModel.openQuickLocalFolder(it) },
+        storageVolumes = storageVolumes,
+        onOpenVolume = { viewModel.openVolume(it) },
         onNavigateUp = { viewModel.navigateUp() },
         onNavigateToPath = { viewModel.loadDirectory(it, currentProtocol, activeConnection) },
         onRefreshDirectory = { viewModel.refreshCurrentDirectory() },
@@ -477,6 +482,8 @@ fun ExplorerScreenContent(
     onConnectAndBrowseNetwork: (NetworkConnection) -> Unit = {},
     onResetTabToRoot: (String, NetworkConnection?, String?) -> Unit = { _, _, _ -> },
     onOpenQuickLocalFolder: (String?) -> Unit = {},
+    storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume> = emptyList(),
+    onOpenVolume: (com.maez.qubitexplorer.services.ExternalVolume) -> Unit = {},
     onNavigateUp: () -> Unit = {},
     onNavigateToPath: (String) -> Unit = {},
     onRefreshDirectory: () -> Unit = {},
@@ -632,6 +639,23 @@ fun ExplorerScreenContent(
                     accent = accent,
                     onClear = if (isNotAtRoot) {
                         { onResetTabToRoot(key, null, subFolder) }
+                    } else null
+                )
+            }
+
+            // Pendrives, discos OTG y tarjetas SD: un chip por volumen montado (cada partición es uno)
+            for (vol in storageVolumes) {
+                val isSelected = currentProtocol == StorageProtocol.LOCAL && activeShortcutKey == vol.key
+                val remembered = rememberedTabPaths[vol.key]
+                val isNotAtRoot = if (isSelected) currentPath != vol.path else remembered != null && remembered != vol.path
+                SelectChip(
+                    text = vol.label,
+                    icon = if (vol.isUsb) Icons.Default.Usb else Icons.Default.SdCard,
+                    selected = isSelected,
+                    onClick = { onOpenVolume(vol) },
+                    accent = Violet,
+                    onClear = if (isNotAtRoot) {
+                        { onResetTabToRoot(vol.key, null, null) }
                     } else null
                 )
             }

@@ -381,8 +381,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _selectedTab.value = index
     }
 
+    // ── Volúmenes extraíbles (SD, pendrives, discos OTG) ──
+    private val _storageVolumes = MutableStateFlow<List<com.maez.qubitexplorer.services.ExternalVolume>>(emptyList())
+    val storageVolumes: StateFlow<List<com.maez.qubitexplorer.services.ExternalVolume>> = _storageVolumes.asStateFlow()
+
+    private val volumeReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+            // El montaje tarda un instante en reflejarse en StorageManager
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(800)
+                refreshStorageVolumes()
+            }
+        }
+    }
+
+    fun refreshStorageVolumes() {
+        val volumes = runCatching { com.maez.qubitexplorer.services.ExternalVolumes.list(getApplication()) }
+            .getOrDefault(emptyList())
+        _storageVolumes.value = volumes
+        // Si se desconectó el volumen que estábamos viendo, volver al almacenamiento interno
+        val current = _currentPath.value
+        val key = _activeShortcutKey.value
+        if (_currentProtocol.value == StorageProtocol.LOCAL && key.startsWith("VOL_") &&
+            volumes.none { it.key == key && current.startsWith(it.path) }
+        ) {
+            loadDirectory(defaultLocalRoot, StorageProtocol.LOCAL, null, pushHistory = false, shortcutKey = "LOCAL_ROOT")
+        }
+    }
+
+    fun openVolume(vol: com.maez.qubitexplorer.services.ExternalVolume) {
+        _selectedTab.value = 0
+        val remembered = connectionStorage.getTabLastPath(vol.key, vol.path)
+        val target = if (remembered.startsWith(vol.path) && File(remembered).isDirectory) remembered else vol.path
+        loadDirectory(target, StorageProtocol.LOCAL, null, shortcutKey = vol.key)
+    }
+
+    private fun isVolumeRoot(path: String) = _storageVolumes.value.any { it.path == path }
+
+    init {
+        refreshStorageVolumes()
+        val volumeFilter = android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_MEDIA_MOUNTED)
+            addAction(android.content.Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(android.content.Intent.ACTION_MEDIA_REMOVED)
+            addAction(android.content.Intent.ACTION_MEDIA_EJECT)
+            addAction(android.content.Intent.ACTION_MEDIA_BAD_REMOVAL)
+            addDataScheme("file")
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            getApplication(), volumeReceiver, volumeFilter, androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+        )
+    }
+
+
     fun getShortcutRootPath(shortcutKey: String, conn: NetworkConnection? = null): String {
         if (conn != null) return conn.initialPath.ifBlank { "/" }
+        if (shortcutKey.startsWith("VOL_")) {
+            return _storageVolumes.value.firstOrNull { it.key == shortcutKey }?.path ?: defaultLocalRoot
+        }
         return when (shortcutKey) {
             "LOCAL_ROOT" -> defaultLocalRoot
             "LOCAL_Download" -> File(defaultLocalRoot, "Download").absolutePath
@@ -515,7 +571,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (proto == StorageProtocol.LOCAL) {
             val file = File(current)
             val parent = file.parentFile
-            if (parent != null && parent.canRead() && current != defaultLocalRoot) {
+            if (parent != null && parent.canRead() && current != defaultLocalRoot && !isVolumeRoot(current)) {
                 loadDirectory(parent.absolutePath, StorageProtocol.LOCAL, null, pushHistory = false)
                 return true
             }
@@ -797,6 +853,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        runCatching { getApplication<Application>().unregisterReceiver(volumeReceiver) }
         if (_autoClearRemoteCache.value) {
             try {
                 val cacheDir = File(getApplication<Application>().cacheDir, "remote_preview")
