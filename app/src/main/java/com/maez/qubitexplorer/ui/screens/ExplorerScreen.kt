@@ -13,6 +13,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import com.maez.qubitexplorer.ui.theme.Motion
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Usb
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -176,10 +181,27 @@ import com.maez.qubitexplorer.viewmodel.MainViewModel
 
 data class BreadcrumbSegment(val label: String, val fullPath: String)
 
-fun parseBreadcrumbs(path: String, protocol: StorageProtocol, rootLabel: String, internalLabel: String): List<BreadcrumbSegment> {
+fun parseBreadcrumbs(
+    path: String,
+    protocol: StorageProtocol,
+    rootLabel: String,
+    internalLabel: String,
+    volumes: List<com.maez.qubitexplorer.services.ExternalVolume> = emptyList()
+): List<BreadcrumbSegment> {
     if (path.isEmpty() || path == "/") return listOf(BreadcrumbSegment(rootLabel, "/"))
     val segments = mutableListOf<BreadcrumbSegment>()
     if (protocol == StorageProtocol.LOCAL) {
+        // Dentro de un pendrive o SD, la ruta arranca con el nombre del volumen
+        val vol = volumes.firstOrNull { path == it.path || path.startsWith(it.path + "/") }
+        if (vol != null) {
+            segments.add(BreadcrumbSegment(vol.label, vol.path))
+            var acc = vol.path
+            path.removePrefix(vol.path).trim('/').split('/').filter { it.isNotEmpty() }.forEach { part ->
+                acc += "/$part"
+                segments.add(BreadcrumbSegment(part, acc))
+            }
+            return segments
+        }
         if (path.startsWith("/storage/emulated/0")) {
             segments.add(BreadcrumbSegment(internalLabel, "/storage/emulated/0"))
             val rel = path.removePrefix("/storage/emulated/0").trim('/')
@@ -567,9 +589,56 @@ fun ExplorerScreenContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // 1. Accesos rápidos
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Pendrives, discos OTG y SD: algo temporal, así que asoman pegados al borde izquierdo
+        // y salen del borde al conectarse (cada partición montada es un chip)
+        var shownVolumes by remember { mutableStateOf(storageVolumes) }
+        if (storageVolumes.isNotEmpty()) shownVolumes = storageVolumes
+        AnimatedVisibility(
+            visible = storageVolumes.isNotEmpty(),
+            // El bloque entero (y su recorte animado) se extiende bajo el margen hasta el borde de la pantalla
+            modifier = Modifier.layout { measurable, constraints ->
+                val edge = 18.dp.roundToPx() // 16 de margen + 2 para esconder el borde izquierdo
+                val p = measurable.measure(constraints)
+                layout((p.width - edge).coerceAtLeast(0), p.height) { p.place(-edge, 0) }
+            },
+            // El chip entero sale del borde (con su punta redondeada siempre visible) mientras se abre el lugar
+            enter = androidx.compose.animation.expandHorizontally(
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 300f),
+                expandFrom = Alignment.Start
+            ) + androidx.compose.animation.slideInHorizontally(
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 300f)
+            ) { -it },
+            exit = androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.Start) +
+                androidx.compose.animation.slideOutHorizontally { -it }
+        ) {
+            Row(
+                modifier = Modifier.padding(end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                shownVolumes.forEachIndexed { index, vol ->
+                    val isSelected = currentProtocol == StorageProtocol.LOCAL && activeShortcutKey == vol.key
+                    val remembered = rememberedTabPaths[vol.key]
+                    val isNotAtRoot = if (isSelected) currentPath != vol.path else remembered != null && remembered != vol.path
+                    val first = index == 0
+                    SelectChip(
+                        text = vol.label,
+                        icon = if (vol.isUsb) Icons.Default.Usb else Icons.Default.SdCard,
+                        selected = isSelected,
+                        onClick = { onOpenVolume(vol) },
+                        accent = Aqua,
+                        onClear = if (isNotAtRoot) {
+                            { onResetTabToRoot(vol.key, null, null) }
+                        } else null,
+                        shape = if (first) androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 50.dp, bottomEnd = 50.dp) else GlassChipShape,
+                        startInset = if (first) 18.dp else 0.dp
+                    )
+                }
+            }
+        }
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -643,26 +712,10 @@ fun ExplorerScreenContent(
                 )
             }
 
-            // Pendrives, discos OTG y tarjetas SD: un chip por volumen montado (cada partición es uno)
-            for (vol in storageVolumes) {
-                val isSelected = currentProtocol == StorageProtocol.LOCAL && activeShortcutKey == vol.key
-                val remembered = rememberedTabPaths[vol.key]
-                val isNotAtRoot = if (isSelected) currentPath != vol.path else remembered != null && remembered != vol.path
-                SelectChip(
-                    text = vol.label,
-                    icon = if (vol.isUsb) Icons.Default.Usb else Icons.Default.SdCard,
-                    selected = isSelected,
-                    onClick = { onOpenVolume(vol) },
-                    accent = Violet,
-                    onClear = if (isNotAtRoot) {
-                        { onResetTabToRoot(vol.key, null, null) }
-                    } else null
-                )
-            }
-
             for (conn in olderNetConns) {
                 renderNetworkChip(conn)
             }
+        }
         }
 
         // Sin separación propia: la del portapapeles va dentro del panel para animarse con él al cerrarse
@@ -715,8 +768,8 @@ fun ExplorerScreenContent(
                     ) {
                         val rootLabel = stringResource(R.string.main_view_model_raiz)
                         val internalLabel = stringResource(R.string.explorer_interno)
-                        val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel) {
-                            parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel)
+                        val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes) {
+                            parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes)
                         }
                         segments.forEachIndexed { idx, segment ->
                             if (idx > 0) {

@@ -501,19 +501,21 @@ fun SelectChip(
     icon: ImageVector? = null,
     caption: String? = null,
     accent: Color = Violet,
-    onClear: (() -> Unit)? = null
+    onClear: (() -> Unit)? = null,
+    shape: androidx.compose.ui.graphics.Shape = GlassChipShape,
+    startInset: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     val bg by animateColorAsState(if (selected) SelectedViolet else GlassTint, animationSpec = Motion.fade(), label = "chipBg")
     val border by animateColorAsState(if (selected) SelectedVioletBorder else GlassBorder, animationSpec = Motion.fade(), label = "chipBorder")
 
     GlassSurface(
-        shape = GlassChipShape,
+        shape = shape,
         fillColor = bg,
         borderColor = border,
         modifier = modifier.clickable(onClick = onClick)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(start = 12.dp + startInset, end = 12.dp, top = 8.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

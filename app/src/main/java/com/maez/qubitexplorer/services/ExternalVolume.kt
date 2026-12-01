@@ -31,21 +31,26 @@ object ExternalVolumes {
             Triple(vol, dir, desc to id)
         }
         // Un disco con varias particiones da varios volúmenes con la misma descripción: los distinguimos
-        val counts = raw.groupingBy { it.third.first }.eachCount()
-        return raw.map { (vol, dir, pair) ->
+        val named = raw.map { (_, dir, pair) ->
             val (desc, id) = pair
-            val label = if ((counts[desc] ?: 0) > 1) "$desc · $id" else desc
+            val isSd = desc.contains("sd", ignoreCase = true) && !desc.contains("usb", ignoreCase = true)
+            // Algunos fabricantes describen el volumen como "disk" o con su UUID: usamos un nombre claro
+            val generic = desc.isBlank() || desc.equals("disk", true) || desc == id ||
+                desc.equals("usb", true) || desc.equals(dir.name, true)
+            val base = if (generic) (if (isSd) "SD" else "USB") else desc
+            Triple(base, id, dir to !isSd)
+        }
+        // Un disco con varias particiones da varios volúmenes con el mismo nombre: los distinguimos
+        val counts = named.groupingBy { it.first }.eachCount()
+        return named.map { (base, id, info) ->
             ExternalVolume(
                 key = "VOL_$id",
-                label = label,
-                path = dir.absolutePath,
-                isUsb = desc.contains("usb", ignoreCase = true) || !vol.isRemovableSd(desc)
+                label = if ((counts[base] ?: 0) > 1) "$base · $id" else base,
+                path = info.first.absolutePath,
+                isUsb = info.second
             )
         }
     }
-
-    private fun StorageVolume.isRemovableSd(desc: String): Boolean =
-        desc.contains("sd", ignoreCase = true) && !desc.contains("usb", ignoreCase = true)
 
     private fun volumeDir(vol: StorageVolume): File? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return vol.directory
