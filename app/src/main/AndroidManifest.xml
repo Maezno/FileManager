@@ -25,6 +25,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Enlace Bluetooth con el reloj (Wear OS) -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <queries>
+        <package android:name="com.google.android.wearable.app" />
+        <package android:name="com.google.android.wearable.app.cn" />
+        <package android:name="com.samsung.android.app.watchmanager" />
+    </queries>
+
     <application
         android:localeConfig="@xml/locales_config"
         android:allowBackup="false"

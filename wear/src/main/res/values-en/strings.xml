@@ -21,4 +21,7 @@
     <string name="lan_pin">Wi-Fi PIN: %1$s</string>
     <string name="lan_waiting">Connecting Wi-Fi…</string>
     <string name="lan_hint">%1$s · enter this PIN on the phone if asked</string>
+    <string name="bt_on">Bluetooth link on</string>
+    <string name="bt_off">Bluetooth off · tap to allow</string>
+    <string name="grant_media_hint">Allows photos, videos and audio.</string>
 </resources>

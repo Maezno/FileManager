@@ -114,6 +114,26 @@ class MainActivity : ComponentActivity() {
         // Si el usuario acepta o rechaza, la transferencia sigue funcionando de fondo
     }
 
+    private val bluetoothPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) viewModel.refreshWatches() }
+
+    /**
+     * El enlace Bluetooth con el reloj necesita "Dispositivos cercanos". Solo se pide a quien
+     * tiene instalada la app compañera de un reloj, para no molestar al resto.
+     */
+    private fun requestBluetoothIfWatchUser() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val perm = android.Manifest.permission.BLUETOOTH_CONNECT
+        if (checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val companions = listOf(
+            "com.google.android.wearable.app", "com.google.android.wearable.app.cn",
+            "com.samsung.android.app.watchmanager"
+        )
+        val hasWatch = companions.any { runCatching { packageManager.getPackageInfo(it, 0) }.isSuccess }
+        if (hasWatch) bluetoothPermissionLauncher.launch(perm)
+    }
+
     /** Desde Android 12 el sistema recuerda el tema de la app y lo usa también en el arranque. */
     private fun applySystemNightMode(mode: ThemeMode) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -131,6 +151,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         updatePermissionState()
         if (savedInstanceState == null) handleExternalIntent(intent)
+        requestBluetoothIfWatchUser()
 
         setContent {
             val themeMode by viewModel.themeMode.collectAsState()

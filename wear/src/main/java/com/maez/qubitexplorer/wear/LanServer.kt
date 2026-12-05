@@ -86,7 +86,7 @@ object LanServer {
     }
 
     /** PIN fijo por instalación: el teléfono lo pide una sola vez. */
-    private fun pin(ctx: Context): String {
+    fun pin(ctx: Context): String {
         val prefs = ctx.getSharedPreferences("lan", Context.MODE_PRIVATE)
         return prefs.getString("pin", null) ?: Random.nextInt(100000, 1000000).toString().also {
             prefs.edit().putString("pin", it).apply()

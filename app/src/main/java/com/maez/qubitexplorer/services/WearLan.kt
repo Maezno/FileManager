@@ -38,7 +38,7 @@ internal object WearLan {
     private val prefs get() = ctx.getSharedPreferences("wear_lan", Context.MODE_PRIVATE)
     fun pin(id: String): String? = prefs.getString(id, null)
     fun savePin(id: String, pin: String) = prefs.edit().putString(id, pin.trim()).apply()
-    private fun forgetPin(id: String) = prefs.edit().remove(id).apply()
+    fun forgetPin(id: String) = prefs.edit().remove(id).apply()
 
     fun start(context: Context, changed: () -> Unit) {
         ctx = context.applicationContext

@@ -1,4 +1,4 @@
-﻿package com.maez.qubitexplorer.services
+package com.maez.qubitexplorer.services
 
 import android.content.Context
 import com.google.android.gms.wearable.CapabilityClient
@@ -51,10 +51,13 @@ object WearLink {
             }
         }.getOrDefault(emptyList())
         // Si el reloj ya se ve por la Data Layer, no se duplica con su anuncio por Wi-Fi
-        gms + WearLan.watches().takeIf { gms.isEmpty() }.orEmpty()
+        if (gms.isNotEmpty()) return@withContext gms
+        val lan = WearLan.watches()
+        // Bluetooth es el último recurso: es lento y probar cada reloj emparejado tarda
+        lan.ifEmpty { runCatching { WearBt.watches(appContext) }.getOrDefault(emptyList()) }
     }
 
-    fun isLan(watch: WatchNode) = WearLan.isLan(watch.id)
+    fun isLan(watch: WatchNode) = WearLan.isLan(watch.id) || WearBt.isBt(watch.id)
     fun hasPin(watch: WatchNode) = WearLan.pin(watch.id) != null
     fun savePin(watch: WatchNode, pin: String) = WearLan.savePin(watch.id, pin)
 
@@ -89,6 +92,12 @@ object WearLink {
     ): T = withContext(Dispatchers.IO) {
         check(ready) { "WearLink sin inicializar" }
         if (WearLan.isLan(nodeId)) return@withContext WearLan.call(nodeId, request, upload, body)
+        if (WearBt.isBt(nodeId)) return@withContext try {
+            WearBt.call(appContext, nodeId, WearLan.pin(nodeId), request, upload, body)
+        } catch (e: IOException) {
+            if (e.message == WearProtocol.ERR_AUTH) WearLan.forgetPin(nodeId)
+            throw e
+        }
         val client = Wearable.getChannelClient(appContext)
         val channel = withTimeout(10_000) { client.openChannel(nodeId, WearProtocol.PATH_RPC).await() }
         try {

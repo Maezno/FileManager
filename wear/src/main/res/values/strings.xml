@@ -22,4 +22,7 @@
     <string name="lan_pin">PIN Wi-Fi: %1$s</string>
     <string name="lan_waiting">Conectando Wi-Fi…</string>
     <string name="lan_hint">%1$s · ingresá este PIN en el teléfono si lo pide</string>
+    <string name="bt_on">Enlace Bluetooth activo</string>
+    <string name="bt_off">Bluetooth apagado · tocá para permitir</string>
+    <string name="grant_media_hint">Permite fotos, videos y audio.</string>
 </resources>

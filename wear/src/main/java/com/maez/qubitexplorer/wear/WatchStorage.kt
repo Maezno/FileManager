@@ -16,7 +16,7 @@ object WatchStorage {
     /** Raíces visibles: el almacenamiento compartido (si hay permiso) y la carpeta de la app. */
     fun roots(context: Context): List<Pair<String, File>> = buildList {
         val shared = Environment.getExternalStorageDirectory()
-        if (hasAllFilesAccess() && shared.canRead()) add(context.getString(R.string.root_shared) to shared)
+        if ((hasAllFilesAccess() || Permissions.hasMedia(context)) && shared.canRead()) add(context.getString(R.string.root_shared) to shared)
         val app = context.getExternalFilesDir(null) ?: context.filesDir
         add(context.getString(R.string.root_app) to app)
     }

@@ -54,6 +54,9 @@ object WearProtocol {
     /** Puerto preferido del enlace por Wi-Fi (si está ocupado se usa otro). */
     const val LAN_PORT = 47321
 
+    /** Servicio RFCOMM del enlace por Bluetooth clásico. */
+    val BT_UUID: java.util.UUID = java.util.UUID.fromString("8f0c6a1e-5d2b-4c7e-9a41-3b6f2e9d7c15")
+
     private const val MAX_FRAME = 8 * 1024 * 1024
 
     fun writeFrame(out: OutputStream, text: String) {

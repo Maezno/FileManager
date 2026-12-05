@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.runtime.Composable
@@ -82,20 +83,38 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { MaterialTheme(colors = QubitColors) { WearApp() } }
+        // Bluetooth y fotos/videos/audio se piden desde la app, sin adb
+        Permissions.missing(this).takeIf { it.isNotEmpty() }?.let { permissionLauncher.launch(it) }
     }
 
-    // El enlace por Wi-Fi vive mientras la app está a la vista; la pantalla no se apaga
+    private val permissionLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
+            BtServer.start(this)
+            PermissionEvents.changed.value++
+        }
+
+    // Los enlaces (Wi-Fi y Bluetooth) viven mientras la app está a la vista; la pantalla no se apaga
     override fun onStart() {
         super.onStart()
         LanServer.start(this)
+        BtServer.start(this)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onStop() {
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         LanServer.stop(this)
+        BtServer.stop()
         super.onStop()
     }
+
+    fun requestMedia() = permissionLauncher.launch(Permissions.media)
+    fun requestBluetooth() = permissionLauncher.launch(Permissions.bluetooth)
+}
+
+/** Avisa a la UI que cambiaron los permisos concedidos. */
+object PermissionEvents {
+    val changed = kotlinx.coroutines.flow.MutableStateFlow(0)
 }
 
 @Composable
@@ -117,7 +136,9 @@ private fun HomeScreen(onSend: () -> Unit) {
     val ctx = LocalContext.current
     var phone by remember { mutableStateOf<Node?>(null) }
     var checked by remember { mutableStateOf(false) }
-    var allFiles by remember { mutableStateOf(WatchStorage.hasAllFilesAccess()) }
+    var allFiles by remember { mutableStateOf(WatchStorage.hasAllFilesAccess() || Permissions.hasMedia(ctx)) }
+    val permTick by PermissionEvents.changed.collectAsState()
+    LaunchedEffect(permTick) { allFiles = WatchStorage.hasAllFilesAccess() || Permissions.hasMedia(ctx) }
     var space by remember { mutableStateOf(0L to 0L) }
     var tick by remember { mutableStateOf(0) }
 
@@ -125,7 +146,7 @@ private fun HomeScreen(onSend: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(tick) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            allFiles = WatchStorage.hasAllFilesAccess()
+            allFiles = WatchStorage.hasAllFilesAccess() || Permissions.hasMedia(ctx)
             space = withContext(Dispatchers.IO) {
                 WatchStorage.freeAndTotal(WatchStorage.roots(ctx).first().second)
             }
@@ -153,6 +174,15 @@ private fun HomeScreen(onSend: () -> Unit) {
                 lan.address?.let { stringResource(R.string.lan_hint, it) }) {}
         }
         item {
+            val bt by BtServer.running.collectAsState()
+            InfoChip(Icons.Filled.Bluetooth, stringResource(if (bt) R.string.bt_on else R.string.bt_off), null) {
+                (ctx as? MainActivity)?.let { a ->
+                    if (Permissions.hasBluetooth(a)) BtServer.start(a)
+                    else a.requestBluetooth()
+                }
+            }
+        }
+        item {
             val (free, total) = space
             InfoChip(Icons.Filled.Storage, stringResource(R.string.storage_free, formatSize(free)),
                 if (total > 0) stringResource(R.string.storage_total, formatSize(total)) else null) {}
@@ -162,10 +192,10 @@ private fun HomeScreen(onSend: () -> Unit) {
                 val pkg = Uri.parse("package:${ctx.packageName}")
                 val opened = runCatching {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg))
-                }.isSuccess || runCatching {
-                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
                 }.isSuccess
-                if (!opened) Toast.makeText(ctx, R.string.open_settings_failed, Toast.LENGTH_SHORT).show()
+                // Sin pantalla de "todos los archivos" (p. ej. Galaxy Watch): fotos, videos y audio
+                if (!opened) (ctx as? MainActivity)?.requestMedia()
+                    ?: Toast.makeText(ctx, R.string.open_settings_failed, Toast.LENGTH_SHORT).show()
             }
         }
         item {
