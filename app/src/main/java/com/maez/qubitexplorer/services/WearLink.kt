@@ -30,9 +30,7 @@ object WearLink {
     private lateinit var appContext: Context
 
     fun init(context: Context, onLanChanged: () -> Unit = {}) {
-        val first = !ready
         appContext = context.applicationContext
-        if (first) WearLan.start(appContext, onLanChanged)
     }
 
     private val ready get() = ::appContext.isInitialized
@@ -50,16 +48,13 @@ object WearLink {
                     .await().nodes.map { WatchNode(it.id, it.displayName) }
             }
         }.getOrDefault(emptyList())
-        // Si el reloj ya se ve por la Data Layer, no se duplica con su anuncio por Wi-Fi
-        if (gms.isNotEmpty()) return@withContext gms
-        val lan = WearLan.watches()
         // Bluetooth es el último recurso: es lento y probar cada reloj emparejado tarda
-        lan.ifEmpty { runCatching { WearBt.watches(appContext) }.getOrDefault(emptyList()) }
+        gms.ifEmpty { runCatching { WearBt.watches(appContext) }.getOrDefault(emptyList()) }
     }
 
-    fun isLan(watch: WatchNode) = WearLan.isLan(watch.id) || WearBt.isBt(watch.id)
-    fun hasPin(watch: WatchNode) = WearLan.pin(watch.id) != null
-    fun savePin(watch: WatchNode, pin: String) = WearLan.savePin(watch.id, pin)
+    fun isLan(watch: WatchNode) = WearBt.isBt(watch.id)
+    fun hasPin(watch: WatchNode) = WearBt.pin(appContext, watch.id) != null
+    fun savePin(watch: WatchNode, pin: String) = WearBt.savePin(appContext, watch.id, pin)
 
     fun connectionFor(watch: WatchNode) = NetworkConnection(
         id = "$ID_PREFIX${watch.id}",
@@ -91,11 +86,10 @@ object WearLink {
         body: (JSONObject, InputStream) -> T
     ): T = withContext(Dispatchers.IO) {
         check(ready) { "WearLink sin inicializar" }
-        if (WearLan.isLan(nodeId)) return@withContext WearLan.call(nodeId, request, upload, body)
         if (WearBt.isBt(nodeId)) return@withContext try {
-            WearBt.call(appContext, nodeId, WearLan.pin(nodeId), request, upload, body)
+            WearBt.call(appContext, nodeId, WearBt.pin(appContext, nodeId), request, upload, body)
         } catch (e: IOException) {
-            if (e.message == WearProtocol.ERR_AUTH) WearLan.forgetPin(nodeId)
+            if (e.message == WearProtocol.ERR_AUTH) WearBt.forgetPin(appContext, nodeId)
             throw e
         }
         val client = Wearable.getChannelClient(appContext)
@@ -117,16 +111,23 @@ object WearLink {
         }
     }
 
+    private fun safeName(n: String) =
+        n.isNotBlank() && n != "." && n != ".." && '/' !in n && '\\' !in n && '\u0000' !in n
+
     private fun req(op: String, path: String) = JSONObject().put("op", op).put("path", path)
 
     suspend fun list(conn: NetworkConnection, path: String, showHidden: Boolean): List<VfsItem> =
         call(conn.host, req(WearProtocol.OP_LIST, path).put("hidden", showHidden)) { header, _ ->
             val arr = header.getJSONArray("items")
-            (0 until arr.length()).map { i ->
+            (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
+                // El reloj no es de confianza ciega: nombres o rutas raros podrían escapar de la carpeta local
+                val name = o.optString("name")
+                val itemPath = o.optString("path")
+                if (!safeName(name) || !itemPath.startsWith("/") || "/../" in "$itemPath/") return@mapNotNull null
                 VfsItem(
-                    path = o.getString("path"),
-                    name = o.getString("name"),
+                    path = itemPath,
+                    name = name,
                     parentPath = path,
                     isDirectory = o.optBoolean("dir"),
                     sizeBytes = o.optLong("size"),

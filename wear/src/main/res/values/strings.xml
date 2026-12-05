@@ -19,9 +19,10 @@
     <string name="sent_ok">Enviado al teléfono</string>
     <string name="sent_failed">No se pudo enviar</string>
     <string name="action_back">Volver</string>
-    <string name="lan_pin">PIN Wi-Fi: %1$s</string>
-    <string name="lan_waiting">Conectando Wi-Fi…</string>
-    <string name="lan_hint">%1$s · ingresá este PIN en el teléfono si lo pide</string>
+    <string name="pin_label">PIN: %1$s</string>
+    <string name="pin_hint">Ingresalo en el teléfono si lo pide</string>
+    <string name="pin_change">Cambiar PIN</string>
+    <string name="pin_change_hint">Desvincula los teléfonos conectados</string>
     <string name="bt_on">Enlace Bluetooth activo</string>
     <string name="bt_off">Bluetooth apagado · tocá para permitir</string>
     <string name="grant_media_hint">Permite fotos, videos y audio.</string>

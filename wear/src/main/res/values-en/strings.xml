@@ -18,9 +18,10 @@
     <string name="sent_ok">Sent to phone</string>
     <string name="sent_failed">Couldn\'t send</string>
     <string name="action_back">Back</string>
-    <string name="lan_pin">Wi-Fi PIN: %1$s</string>
-    <string name="lan_waiting">Connecting Wi-Fi…</string>
-    <string name="lan_hint">%1$s · enter this PIN on the phone if asked</string>
+    <string name="pin_label">PIN: %1$s</string>
+    <string name="pin_hint">Enter it on the phone if asked</string>
+    <string name="pin_change">Change PIN</string>
+    <string name="pin_change_hint">Unlinks connected phones</string>
     <string name="bt_on">Bluetooth link on</string>
     <string name="bt_off">Bluetooth off · tap to allow</string>
     <string name="grant_media_hint">Allows photos, videos and audio.</string>

@@ -17,8 +17,8 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
- * Enlace por Bluetooth clásico (RFCOMM): mismo protocolo y PIN que el enlace por Wi-Fi, para
- * cuando el reloj y el teléfono no comparten red. Activo mientras la app del reloj está abierta.
+ * Enlace por Bluetooth clásico (RFCOMM seguro: cifrado y solo con dispositivos emparejados), para
+ * teléfonos sin Data Layer. Exige el PIN del reloj ([PinGuard]). Activo mientras la app está abierta.
  */
 object BtServer {
 
@@ -41,13 +41,13 @@ object BtServer {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope = s
         _running.value = true
-        val pin = LanServer.pin(ctx)
+        PinGuard.load(ctx)
         s.launch {
             while (true) {
                 val client = try { socket.accept() } catch (_: IOException) { break }
                 s.launch {
                     runCatching {
-                        client.use { WatchRpc.handle(ctx, it.inputStream, it.outputStream, pin) }
+                        client.use { WatchRpc.handle(ctx, it.inputStream, it.outputStream, checkPin = true) }
                     }.onFailure { e -> Log.w(TAG, "Fallo en conexión Bluetooth", e) }
                 }
             }

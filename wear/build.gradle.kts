@@ -17,8 +17,8 @@ android {
         minSdk = 30
         targetSdk = 36
         // Rango propio (1000+) para no chocar con los versionCode de la app del teléfono
-        versionCode = 1001
-        versionName = "1.1.0"
+        versionCode = 1002
+        versionName = "1.1.1"
     }
 
     // Misma clave de subida que la app del teléfono (keystore.properties, fuera de git)

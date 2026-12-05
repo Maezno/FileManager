@@ -16,8 +16,8 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.runtime.Composable
@@ -93,17 +93,15 @@ class MainActivity : ComponentActivity() {
             PermissionEvents.changed.value++
         }
 
-    // Los enlaces (Wi-Fi y Bluetooth) viven mientras la app está a la vista; la pantalla no se apaga
+    // El enlace Bluetooth viven mientras la app está a la vista; la pantalla no se apaga
     override fun onStart() {
         super.onStart()
-        LanServer.start(this)
         BtServer.start(this)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onStop() {
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        LanServer.stop(this)
         BtServer.stop()
         super.onStop()
     }
@@ -168,10 +166,14 @@ private fun HomeScreen(onSend: () -> Unit) {
             ) { checked = false; tick++ }
         }
         item {
-            val lan by LanServer.state.collectAsState()
-            InfoChip(Icons.Filled.Wifi,
-                if (lan.address != null) stringResource(R.string.lan_pin, lan.pin) else stringResource(R.string.lan_waiting),
-                lan.address?.let { stringResource(R.string.lan_hint, it) }) {}
+            val pin by PinGuard.pin.collectAsState()
+            LaunchedEffect(Unit) { withContext(Dispatchers.IO) { PinGuard.load(ctx) } }
+            InfoChip(Icons.Filled.Lock, stringResource(R.string.pin_label, pin),
+                stringResource(R.string.pin_hint)) {}
+        }
+        item {
+            InfoChip(Icons.Filled.Refresh, stringResource(R.string.pin_change),
+                stringResource(R.string.pin_change_hint)) { PinGuard.regenerate(ctx) }
         }
         item {
             val bt by BtServer.running.collectAsState()

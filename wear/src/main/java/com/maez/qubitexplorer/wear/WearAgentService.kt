@@ -52,9 +52,14 @@ class WearAgentService : WearableListenerService() {
 /** Atiende una peticion del telefono (por la Data Layer o por Wi-Fi). */
 object WatchRpc {
 
-    fun handle(ctx: Context, input: InputStream, out: OutputStream, pin: String? = null) {
+    /** [checkPin]: el enlace Bluetooth exige el PIN (la Data Layer ya autentica por firma de la app). */
+    fun handle(ctx: Context, input: InputStream, out: OutputStream, checkPin: Boolean = false) {
         val req = JSONObject(WearProtocol.readFrame(input))
-        if (pin != null && req.optString("pin") != pin) return fail(out, WearProtocol.ERR_AUTH)
+        if (checkPin) when (PinGuard.check(ctx, req.optString("pin"))) {
+            PinGuard.Result.OK -> Unit
+            PinGuard.Result.WRONG -> return fail(out, WearProtocol.ERR_AUTH)
+            PinGuard.Result.LOCKED -> return fail(out, WearProtocol.ERR_LOCKED)
+        }
         val op = req.optString("op")
         val path = req.optString("path")
         try {

@@ -14,8 +14,8 @@ android {
         applicationId = "com.maez.qubitexplorer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.3.0"
+        versionCode = 8
+        versionName = "1.3.1"
     }
 
     // Clave de subida: se lee de keystore.properties (fuera de git). Sin ese archivo,

@@ -18,8 +18,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Enlace con el reloj por Bluetooth clásico (RFCOMM), de respaldo cuando no hay Data Layer ni
- * Wi-Fi compartido. Usa los relojes ya emparejados: no hace falta buscar. Ids "bt:<MAC>".
+ * Enlace con el reloj por Bluetooth clásico (RFCOMM), de respaldo cuando no hay Data Layer. Usa los relojes ya emparejados: no hace falta buscar. Ids "bt:<MAC>".
  */
 @SuppressLint("MissingPermission")
 internal object WearBt {
@@ -27,6 +26,11 @@ internal object WearBt {
     private const val PREFIX = "bt:"
 
     fun isBt(id: String) = id.startsWith(PREFIX)
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("wear_bt", Context.MODE_PRIVATE)
+    fun pin(ctx: Context, id: String): String? = prefs(ctx).getString(id, null)
+    fun savePin(ctx: Context, id: String, pin: String) = prefs(ctx).edit().putString(id, pin.trim()).apply()
+    fun forgetPin(ctx: Context, id: String) = prefs(ctx).edit().remove(id).apply()
 
     fun hasPermission(ctx: Context) = Build.VERSION.SDK_INT < 31 ||
         ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
