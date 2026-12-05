@@ -600,4 +600,9 @@
     <string name="wear_recibido_canal">Archivos del reloj</string>
     <string name="wear_recibido_titulo">Recibido del reloj</string>
     <string name="wear_recibido_texto">%1$s se guardó en Descargas/Qubit Explorer</string>
+    <string name="vfs_manager_reloj_pin_incorrecto">PIN incorrecto. Tocá de nuevo el reloj e ingresá el PIN que muestra Qubit Explorer en el reloj.</string>
+    <string name="wear_pin_title">Conectar con %1$s</string>
+    <string name="wear_pin_message">Abrí Qubit Explorer en el reloj e ingresá el PIN Wi-Fi que muestra.</string>
+    <string name="wear_pin_label">PIN</string>
+    <string name="wear_pin_connect">Conectar</string>
 </resources>

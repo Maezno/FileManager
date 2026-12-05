@@ -166,7 +166,8 @@ class VfsManager {
             throw e
         } catch (e: Exception) {
             throw AppException(
-                if (e.message == com.maez.qubitexplorer.wearlink.WearProtocol.ERR_NO_ACCESS) R.string.vfs_manager_reloj_sin_permiso
+                if (e.message == com.maez.qubitexplorer.wearlink.WearProtocol.ERR_AUTH) R.string.vfs_manager_reloj_pin_incorrecto
+                else if (e.message == com.maez.qubitexplorer.wearlink.WearProtocol.ERR_NO_ACCESS) R.string.vfs_manager_reloj_sin_permiso
                 else R.string.vfs_manager_reloj_no_disponible
             )
         }

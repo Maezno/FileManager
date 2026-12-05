@@ -256,6 +256,39 @@ fun ExplorerScreen(
     val watches by viewModel.watches.collectAsState()
     LaunchedEffect(Unit) { viewModel.refreshWatches() }
 
+    // PIN del enlace por Wi-Fi con el reloj
+    val pinWatch by viewModel.watchPinPrompt.collectAsState()
+    pinWatch?.let { watch ->
+        var pin by remember(watch.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { viewModel.submitWatchPin(null) },
+            title = { Text(stringResource(R.string.wear_pin_title, watch.name)) },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    Text(stringResource(R.string.wear_pin_message))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = pin,
+                        onValueChange = { v -> pin = v.filter { it.isDigit() }.take(6) },
+                        label = { Text(stringResource(R.string.wear_pin_label)) },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword
+                        ),
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = pin.length == 6, onClick = { viewModel.submitWatchPin(pin) }) {
+                    Text(stringResource(R.string.wear_pin_connect))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.submitWatchPin(null) }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
+
     ExplorerScreenContent(
         currentPath = currentPath,
         currentProtocol = currentProtocol,

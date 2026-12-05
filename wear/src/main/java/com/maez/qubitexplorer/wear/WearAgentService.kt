@@ -1,5 +1,6 @@
 package com.maez.qubitexplorer.wear
 
+import android.content.Context
 import android.util.Log
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
@@ -33,9 +34,9 @@ class WearAgentService : WearableListenerService() {
             try {
                 val input = client.getInputStream(channel).await()
                 val output = client.getOutputStream(channel).await()
-                input.use { ins -> output.use { out -> handle(ins, out) } }
+                input.use { ins -> output.use { out -> WatchRpc.handle(this@WearAgentService, ins, out) } }
             } catch (e: Exception) {
-                Log.w(TAG, "Fallo en el canal", e)
+                Log.w("QubitWearAgent", "Fallo en el canal", e)
             } finally {
                 runCatching { client.close(channel).await() }
             }
@@ -46,22 +47,27 @@ class WearAgentService : WearableListenerService() {
         scope.cancel()
         super.onDestroy()
     }
+}
 
-    private fun handle(input: InputStream, out: OutputStream) {
+/** Atiende una peticion del telefono (por la Data Layer o por Wi-Fi). */
+object WatchRpc {
+
+    fun handle(ctx: Context, input: InputStream, out: OutputStream, pin: String? = null) {
         val req = JSONObject(WearProtocol.readFrame(input))
+        if (pin != null && req.optString("pin") != pin) return fail(out, WearProtocol.ERR_AUTH)
         val op = req.optString("op")
         val path = req.optString("path")
         try {
             when (op) {
                 WearProtocol.OP_INFO -> {
-                    val roots = WatchStorage.roots(this)
+                    val roots = WatchStorage.roots(ctx)
                     val (free, total) = WatchStorage.freeAndTotal(roots.first().second)
                     reply(out, ok().put("free", free).put("total", total)
                         .put("allFiles", WatchStorage.hasAllFilesAccess()))
                 }
-                WearProtocol.OP_LIST -> reply(out, ok().put("items", list(path, req.optBoolean("hidden"))))
+                WearProtocol.OP_LIST -> reply(out, ok().put("items", list(ctx, path, req.optBoolean("hidden"))))
                 WearProtocol.OP_READ -> {
-                    val f = WatchStorage.resolve(this, path)?.takeIf { it.isFile } ?: return fail(out, "not_found")
+                    val f = WatchStorage.resolve(ctx, path)?.takeIf { it.isFile } ?: return fail(out, "not_found")
                     val offset = req.optLong("offset", 0L).coerceIn(0L, f.length())
                     val length = req.optLong("length", -1L)
                     val count = if (length < 0) f.length() - offset else minOf(length, f.length() - offset)
@@ -73,7 +79,7 @@ class WearAgentService : WearableListenerService() {
                 }
                 WearProtocol.OP_WRITE -> {
                     val size = req.optLong("size", -1L)
-                    val target = WatchStorage.resolve(this, path)
+                    val target = WatchStorage.resolve(ctx, path)
                     if (target == null || target.parentFile?.isDirectory != true || size < 0) {
                         // Hay que consumir lo enviado igual, para que el teléfono lea la respuesta
                         if (size > 0) WearProtocol.copy(input, NullOutput, size)
@@ -91,19 +97,19 @@ class WearAgentService : WearableListenerService() {
                     reply(out, ok())
                 }
                 WearProtocol.OP_MKDIR -> {
-                    val f = WatchStorage.resolve(this, path) ?: return fail(out, WearProtocol.ERR_NO_ACCESS)
+                    val f = WatchStorage.resolve(ctx, path) ?: return fail(out, WearProtocol.ERR_NO_ACCESS)
                     reply(out, JSONObject().put("ok", f.isDirectory || f.mkdirs()))
                 }
                 WearProtocol.OP_RENAME -> {
-                    val f = WatchStorage.resolve(this, path) ?: return fail(out, WearProtocol.ERR_NO_ACCESS)
+                    val f = WatchStorage.resolve(ctx, path) ?: return fail(out, WearProtocol.ERR_NO_ACCESS)
                     val name = req.optString("name")
-                    if (name.isBlank() || '/' in name || WatchStorage.isRoot(this, f)) return fail(out, "bad_name")
+                    if (name.isBlank() || '/' in name || WatchStorage.isRoot(ctx, f)) return fail(out, "bad_name")
                     val dst = File(f.parentFile, name)
                     reply(out, JSONObject().put("ok", !dst.exists() && f.renameTo(dst)))
                 }
                 WearProtocol.OP_DELETE -> {
-                    val f = WatchStorage.resolve(this, path) ?: return fail(out, WearProtocol.ERR_NO_ACCESS)
-                    if (WatchStorage.isRoot(this, f)) return fail(out, "is_root")
+                    val f = WatchStorage.resolve(ctx, path) ?: return fail(out, WearProtocol.ERR_NO_ACCESS)
+                    if (WatchStorage.isRoot(ctx, f)) return fail(out, "is_root")
                     reply(out, JSONObject().put("ok", if (f.isDirectory) f.deleteRecursively() else f.delete()))
                 }
                 else -> fail(out, "unknown_op")
@@ -114,16 +120,16 @@ class WearAgentService : WearableListenerService() {
         }
     }
 
-    private fun list(path: String, hidden: Boolean): JSONArray {
+    private fun list(ctx: Context, path: String, hidden: Boolean): JSONArray {
         val arr = JSONArray()
         if (path.isEmpty() || path == WearProtocol.ROOT) {
-            WatchStorage.roots(this).forEach { (label, dir) ->
+            WatchStorage.roots(ctx).forEach { (label, dir) ->
                 arr.put(JSONObject().put("name", label).put("path", dir.absolutePath)
                     .put("dir", true).put("size", 0L).put("modified", dir.lastModified()))
             }
             return arr
         }
-        val dir = WatchStorage.resolve(this, path) ?: throw SecurityException(WearProtocol.ERR_NO_ACCESS)
+        val dir = WatchStorage.resolve(ctx, path) ?: throw SecurityException(WearProtocol.ERR_NO_ACCESS)
         val children = dir.listFiles() ?: throw java.io.IOException("unreadable")
         children.filter { hidden || !it.name.startsWith(".") }.forEach { f ->
             arr.put(JSONObject().put("name", f.name).put("path", f.absolutePath)
@@ -150,5 +156,5 @@ class WearAgentService : WearableListenerService() {
         override fun write(b: ByteArray, off: Int, len: Int) {}
     }
 
-    companion object { private const val TAG = "QubitWearAgent" }
+    private const val TAG = "QubitWearAgent"
 }

@@ -594,4 +594,9 @@
     <string name="wear_recibido_canal">Files from the watch</string>
     <string name="wear_recibido_titulo">Received from the watch</string>
     <string name="wear_recibido_texto">%1$s was saved to Downloads/Qubit Explorer</string>
+    <string name="vfs_manager_reloj_pin_incorrecto">Wrong PIN. Tap the watch again and enter the PIN shown in Qubit Explorer on the watch.</string>
+    <string name="wear_pin_title">Connect to %1$s</string>
+    <string name="wear_pin_message">Open Qubit Explorer on the watch and enter the Wi-Fi PIN it shows.</string>
+    <string name="wear_pin_label">PIN</string>
+    <string name="wear_pin_connect">Connect</string>
 </resources>

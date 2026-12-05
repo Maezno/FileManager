@@ -49,7 +49,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Abrir ubicación / carpeta" desde otras apps -->
+            <!-- "Abrir ubicaciÃ³n / carpeta" desde otras apps -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -95,7 +95,7 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- Recibe los archivos que envía el reloj (Wear OS) -->
+        <!-- Recibe los archivos que envÃ­a el reloj (Wear OS) -->
         <service
             android:name=".services.WearReceiverService"
             android:exported="true">

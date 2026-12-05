@@ -18,4 +18,7 @@
     <string name="sent_ok">Sent to phone</string>
     <string name="sent_failed">Couldn\'t send</string>
     <string name="action_back">Back</string>
+    <string name="lan_pin">Wi-Fi PIN: %1$s</string>
+    <string name="lan_waiting">Connecting Wi-Fi…</string>
+    <string name="lan_hint">%1$s · enter this PIN on the phone if asked</string>
 </resources>

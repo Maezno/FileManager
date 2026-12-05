@@ -19,4 +19,7 @@
     <string name="sent_ok">Enviado al teléfono</string>
     <string name="sent_failed">No se pudo enviar</string>
     <string name="action_back">Volver</string>
+    <string name="lan_pin">PIN Wi-Fi: %1$s</string>
+    <string name="lan_waiting">Conectando Wi-Fi…</string>
+    <string name="lan_hint">%1$s · ingresá este PIN en el teléfono si lo pide</string>
 </resources>

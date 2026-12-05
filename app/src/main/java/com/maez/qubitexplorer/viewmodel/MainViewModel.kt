@@ -431,7 +431,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         androidx.core.content.ContextCompat.registerReceiver(
             getApplication(), volumeReceiver, volumeFilter, androidx.core.content.ContextCompat.RECEIVER_EXPORTED
         )
-        com.maez.qubitexplorer.services.WearLink.init(getApplication())
+        com.maez.qubitexplorer.services.WearLink.init(getApplication()) { refreshWatches() }
         refreshWatches()
         runCatching {
             com.google.android.gms.wearable.Wearable.getCapabilityClient(getApplication<Application>())
@@ -459,7 +459,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Reloj por Wi-Fi al que hay que ingresarle el PIN que muestra en pantalla
+    private val _watchPinPrompt = MutableStateFlow<com.maez.qubitexplorer.services.WatchNode?>(null)
+    val watchPinPrompt: StateFlow<com.maez.qubitexplorer.services.WatchNode?> = _watchPinPrompt.asStateFlow()
+
+    fun submitWatchPin(pin: String?) {
+        val watch = _watchPinPrompt.value ?: return
+        _watchPinPrompt.value = null
+        if (!pin.isNullOrBlank()) {
+            com.maez.qubitexplorer.services.WearLink.savePin(watch, pin)
+            openWatch(watch)
+        }
+    }
+
     fun openWatch(watch: com.maez.qubitexplorer.services.WatchNode) {
+        if (com.maez.qubitexplorer.services.WearLink.isLan(watch) && !com.maez.qubitexplorer.services.WearLink.hasPin(watch)) {
+            _watchPinPrompt.value = watch
+            return
+        }
         _selectedTab.value = 0
         val conn = com.maez.qubitexplorer.services.WearLink.connectionFor(watch)
         val key = "WEAR_${watch.id}"

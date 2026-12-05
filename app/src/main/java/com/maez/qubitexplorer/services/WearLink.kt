@@ -1,4 +1,4 @@
-package com.maez.qubitexplorer.services
+﻿package com.maez.qubitexplorer.services
 
 import android.content.Context
 import com.google.android.gms.wearable.CapabilityClient
@@ -21,31 +21,42 @@ import java.io.OutputStream
 data class WatchNode(val id: String, val name: String)
 
 /**
- * Cliente del agente de Wear OS: cada operación abre un canal de la Data Layer hacia el reloj.
- * El reloj se presenta al explorador como una conexión más ([StorageProtocol.WEAR]) cuyo
+ * Cliente del agente de Wear OS: cada operaciÃ³n abre un canal de la Data Layer hacia el reloj.
+ * El reloj se presenta al explorador como una conexiÃ³n mÃ¡s ([StorageProtocol.WEAR]) cuyo
  * `host` es el id del nodo.
  */
 object WearLink {
 
     private lateinit var appContext: Context
 
-    fun init(context: Context) {
+    fun init(context: Context, onLanChanged: () -> Unit = {}) {
+        val first = !ready
         appContext = context.applicationContext
+        if (first) WearLan.start(appContext, onLanChanged)
     }
 
     private val ready get() = ::appContext.isInitialized
 
-    /** Relojes al alcance con el agente instalado. Vacío si no hay Play Services o ningún reloj. */
+    /**
+     * Relojes al alcance con el agente instalado: los de la Data Layer y, además, los que se
+     * anuncian por Wi-Fi (para teléfonos donde Play Services no ofrece la API de Wear OS).
+     */
     suspend fun watches(): List<WatchNode> = withContext(Dispatchers.IO) {
         if (!ready) return@withContext emptyList()
-        runCatching {
+        val gms = runCatching {
             withTimeout(5_000) {
                 Wearable.getCapabilityClient(appContext)
                     .getCapability(WearProtocol.CAPABILITY_WATCH, CapabilityClient.FILTER_REACHABLE)
                     .await().nodes.map { WatchNode(it.id, it.displayName) }
             }
         }.getOrDefault(emptyList())
+        // Si el reloj ya se ve por la Data Layer, no se duplica con su anuncio por Wi-Fi
+        gms + WearLan.watches().takeIf { gms.isEmpty() }.orEmpty()
     }
+
+    fun isLan(watch: WatchNode) = WearLan.isLan(watch.id)
+    fun hasPin(watch: WatchNode) = WearLan.pin(watch.id) != null
+    fun savePin(watch: WatchNode, pin: String) = WearLan.savePin(watch.id, pin)
 
     fun connectionFor(watch: WatchNode) = NetworkConnection(
         id = "$ID_PREFIX${watch.id}",
@@ -56,9 +67,9 @@ object WearLink {
     )
 
     /**
-     * Conexión a usar para un elemento del reloj. Los archivos del reloj llevan como
-     * `connectionId` "wear_<nodo>", así que la conexión se reconstruye aunque no esté activa
-     * (por ejemplo al pegar en el teléfono algo copiado desde el reloj).
+     * ConexiÃ³n a usar para un elemento del reloj. Los archivos del reloj llevan como
+     * `connectionId` "wear_<nodo>", asÃ­ que la conexiÃ³n se reconstruye aunque no estÃ© activa
+     * (por ejemplo al pegar en el telÃ©fono algo copiado desde el reloj).
      */
     fun resolve(conn: NetworkConnection?, connectionId: String?): NetworkConnection? {
         if (conn?.protocol == StorageProtocol.WEAR) return conn
@@ -69,7 +80,7 @@ object WearLink {
 
     private const val ID_PREFIX = "wear_"
 
-    /** Abre un canal, envía la petición (y la subida opcional) y procesa la respuesta. */
+    /** Abre un canal, envÃ­a la peticiÃ³n (y la subida opcional) y procesa la respuesta. */
     private suspend fun <T> call(
         nodeId: String,
         request: JSONObject,
@@ -77,6 +88,7 @@ object WearLink {
         body: (JSONObject, InputStream) -> T
     ): T = withContext(Dispatchers.IO) {
         check(ready) { "WearLink sin inicializar" }
+        if (WearLan.isLan(nodeId)) return@withContext WearLan.call(nodeId, request, upload, body)
         val client = Wearable.getChannelClient(appContext)
         val channel = withTimeout(10_000) { client.openChannel(nodeId, WearProtocol.PATH_RPC).await() }
         try {

@@ -45,6 +45,15 @@ object WearProtocol {
     /** Error que el reloj devuelve cuando no tiene permiso para el almacenamiento compartido. */
     const val ERR_NO_ACCESS = "no_access"
 
+    /** Error del enlace por Wi-Fi cuando el PIN no coincide con el que muestra el reloj. */
+    const val ERR_AUTH = "auth"
+
+    /** Servicio mDNS que anuncia el reloj en la red local (enlace por Wi-Fi). */
+    const val NSD_TYPE = "_qubitwear._tcp."
+
+    /** Puerto preferido del enlace por Wi-Fi (si está ocupado se usa otro). */
+    const val LAN_PORT = 47321
+
     private const val MAX_FRAME = 8 * 1024 * 1024
 
     fun writeFrame(out: OutputStream, text: String) {

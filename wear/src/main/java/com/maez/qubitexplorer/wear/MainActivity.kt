@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +83,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { MaterialTheme(colors = QubitColors) { WearApp() } }
     }
+
+    // El enlace por Wi-Fi vive mientras la app está a la vista; la pantalla no se apaga
+    override fun onStart() {
+        super.onStart()
+        LanServer.start(this)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    override fun onStop() {
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        LanServer.stop(this)
+        super.onStop()
+    }
 }
 
 @Composable
@@ -130,6 +145,12 @@ private fun HomeScreen(onSend: () -> Unit) {
             InfoChip(Icons.Filled.PhoneAndroid, label,
                 stringResource(if (phone != null) R.string.status_connected_hint else R.string.status_no_phone_hint)
             ) { checked = false; tick++ }
+        }
+        item {
+            val lan by LanServer.state.collectAsState()
+            InfoChip(Icons.Filled.Wifi,
+                if (lan.address != null) stringResource(R.string.lan_pin, lan.pin) else stringResource(R.string.lan_waiting),
+                lan.address?.let { stringResource(R.string.lan_hint, it) }) {}
         }
         item {
             val (free, total) = space
