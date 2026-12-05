@@ -14,8 +14,8 @@ android {
         applicationId = "com.maez.qubitexplorer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     // Clave de subida: se lee de keystore.properties (fuera de git). Sin ese archivo,
@@ -35,6 +35,9 @@ android {
             }
         }
     }
+
+    // Protocolo compartido con el agente de Wear OS
+    sourceSets.getByName("main").java.srcDir("../wearlink/src/main/java")
 
     buildTypes {
         release {
@@ -78,6 +81,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

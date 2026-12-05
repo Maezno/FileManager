@@ -431,6 +431,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         androidx.core.content.ContextCompat.registerReceiver(
             getApplication(), volumeReceiver, volumeFilter, androidx.core.content.ContextCompat.RECEIVER_EXPORTED
         )
+        com.maez.qubitexplorer.services.WearLink.init(getApplication())
+        refreshWatches()
+        runCatching {
+            com.google.android.gms.wearable.Wearable.getCapabilityClient(getApplication<Application>())
+                .addListener(watchListener, com.maez.qubitexplorer.wearlink.WearProtocol.CAPABILITY_WATCH)
+        }
+    }
+
+    // ── Relojes Wear OS con el agente de Qubit (aparecen como un chip más) ──
+    private val _watches = MutableStateFlow<List<com.maez.qubitexplorer.services.WatchNode>>(emptyList())
+    val watches: StateFlow<List<com.maez.qubitexplorer.services.WatchNode>> = _watches.asStateFlow()
+
+    private val watchListener = com.google.android.gms.wearable.CapabilityClient.OnCapabilityChangedListener {
+        refreshWatches()
+    }
+
+    fun refreshWatches() {
+        viewModelScope.launch {
+            val list = com.maez.qubitexplorer.services.WearLink.watches()
+            _watches.value = list
+            // Si se desconectó el reloj que estábamos viendo, volver al almacenamiento interno
+            val conn = _activeConnection.value
+            if (_currentProtocol.value == StorageProtocol.WEAR && conn != null && list.none { it.id == conn.host }) {
+                loadDirectory(defaultLocalRoot, StorageProtocol.LOCAL, null, pushHistory = false, shortcutKey = "LOCAL_ROOT")
+            }
+        }
+    }
+
+    fun openWatch(watch: com.maez.qubitexplorer.services.WatchNode) {
+        _selectedTab.value = 0
+        val conn = com.maez.qubitexplorer.services.WearLink.connectionFor(watch)
+        val key = "WEAR_${watch.id}"
+        val remembered = connectionStorage.getTabLastPath(key, conn.initialPath)
+        loadDirectory(remembered, StorageProtocol.WEAR, conn, shortcutKey = key)
     }
 
 
@@ -488,8 +522,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val resolvedShortcut = when {
             shortcutKey != null -> shortcutKey
+            protocol == StorageProtocol.WEAR && connection != null -> "WEAR_${connection.host}"
             protocol != StorageProtocol.LOCAL && connection != null -> "NET_${connection.id}"
-            else -> _activeShortcutKey.value.takeIf { !it.startsWith("NET_") } ?: "LOCAL_ROOT"
+            else -> _activeShortcutKey.value.takeIf { !it.startsWith("NET_") && !it.startsWith("WEAR_") } ?: "LOCAL_ROOT"
         }
         _activeShortcutKey.value = resolvedShortcut
         (if (isCameraShortcut(resolvedShortcut)) cameraSort else generalSort).let { (f, asc) ->
@@ -854,6 +889,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         runCatching { getApplication<Application>().unregisterReceiver(volumeReceiver) }
+        runCatching {
+            com.google.android.gms.wearable.Wearable.getCapabilityClient(getApplication<Application>())
+                .removeListener(watchListener)
+        }
         if (_autoClearRemoteCache.value) {
             try {
                 val cacheDir = File(getApplication<Application>().cacheDir, "remote_preview")

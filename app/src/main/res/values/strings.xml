@@ -594,4 +594,10 @@
     <string name="no">No</string>
     <string name="file_metadata_integridad">Integridad</string>
     <string name="device_edited">[Editado] %1$s</string>
+    <string name="vfs_manager_reloj_no_disponible">No se pudo conectar con el reloj. Revisá que esté cerca y con Qubit Explorer instalado.</string>
+    <string name="vfs_manager_reloj_sin_permiso">El reloj no tiene acceso a esta carpeta. Abrí Qubit Explorer en el reloj y dale acceso a todos los archivos.</string>
+    <string name="explorer_reloj">reloj • %1$s</string>
+    <string name="wear_recibido_canal">Archivos del reloj</string>
+    <string name="wear_recibido_titulo">Recibido del reloj</string>
+    <string name="wear_recibido_texto">%1$s se guardó en Descargas/Qubit Explorer</string>
 </resources>

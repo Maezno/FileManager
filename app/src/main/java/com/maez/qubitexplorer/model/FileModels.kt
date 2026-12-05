@@ -5,7 +5,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class StorageProtocol { LOCAL, SMB, FTP }
+/** WEAR: almacenamiento de un reloj Wear OS con el agente de Qubit, a través de la Data Layer. */
+enum class StorageProtocol { LOCAL, SMB, FTP, WEAR }
 
 enum class FileCategory(@androidx.annotation.StringRes val labelRes: Int) {
     ALL(R.string.file_category_all),
@@ -102,6 +103,7 @@ data class NetworkConnection(
             StorageProtocol.SMB -> "smb://$host/${shareName.trim('/')}"
             StorageProtocol.FTP -> "ftp://$host:$port${if (initialPath.startsWith("/")) initialPath else "/$initialPath"}"
             StorageProtocol.LOCAL -> initialPath
+            StorageProtocol.WEAR -> "wear://$name"
         }
 }
 

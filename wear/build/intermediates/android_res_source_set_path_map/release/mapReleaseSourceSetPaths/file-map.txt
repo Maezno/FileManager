@@ -1,0 +1,10 @@
+com.maez.qubitexplorer.wear-pngs-0 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\generated\res\pngs\release
+com.maez.qubitexplorer.wear-resValues-1 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\generated\res\resValues\release
+com.maez.qubitexplorer.wear-updated_navigation_xml-2 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\generated\updated_navigation_xml\release
+com.maez.qubitexplorer.wear-packageReleaseResources-3 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\intermediates\incremental\release\packageReleaseResources\merged.dir
+com.maez.qubitexplorer.wear-packageReleaseResources-4 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\intermediates\incremental\release\packageReleaseResources\stripped.dir
+com.maez.qubitexplorer.wear-merged-not-compiled-resources-5 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\intermediates\merged-not-compiled-resources\release
+com.maez.qubitexplorer.wear-release-6 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\build\intermediates\merged_res\release\mergeReleaseResources
+com.maez.qubitexplorer.wear-main-7 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\src\main\res
+com.maez.qubitexplorer.wear-release-8 C:\Users\Maez\Documents\Proyectos Software\FileManager\wear\src\release\res
+gradleHome-0 C:\Users\Maez\.gradle

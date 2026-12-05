@@ -1,0 +1,24 @@
+R_DEF: Internal format may change without notice
+local
+array android_wear_capabilities
+drawable ic_launcher
+string action_back
+string app_name
+string grant_access
+string grant_access_hint
+string open_settings_failed
+string recent_empty
+string recent_title
+string root_app
+string root_shared
+string send_to_phone
+string sending
+string sent_failed
+string sent_ok
+string status_checking
+string status_connected
+string status_connected_hint
+string status_no_phone
+string status_no_phone_hint
+string storage_free
+string storage_total

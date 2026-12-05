@@ -27,6 +27,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Watch
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
@@ -1138,6 +1139,7 @@ private fun StorageSelectorIconDropdown(
         StorageProtocol.LOCAL -> Icons.Default.PhoneAndroid
         StorageProtocol.SMB -> Icons.Default.Lan
         StorageProtocol.FTP -> Icons.Default.Lan
+        StorageProtocol.WEAR -> Icons.Default.Watch
     }
 
     Box(modifier = modifier) {

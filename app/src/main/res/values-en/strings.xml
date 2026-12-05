@@ -588,4 +588,10 @@
     <string name="no">No</string>
     <string name="file_metadata_integridad">Integrity</string>
     <string name="device_edited">[Edited] %1$s</string>
+    <string name="vfs_manager_reloj_no_disponible">Couldn\'t reach the watch. Make sure it\'s nearby and has Qubit Explorer installed.</string>
+    <string name="vfs_manager_reloj_sin_permiso">The watch can\'t access this folder. Open Qubit Explorer on the watch and allow access to all files.</string>
+    <string name="explorer_reloj">watch • %1$s</string>
+    <string name="wear_recibido_canal">Files from the watch</string>
+    <string name="wear_recibido_titulo">Received from the watch</string>
+    <string name="wear_recibido_texto">%1$s was saved to Downloads/Qubit Explorer</string>
 </resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>qubit_explorer_wear</item>
+    </string-array>
+    <string name="action_back">Volver</string>
+    <string name="app_name">Qubit Explorer</string>
+    <string name="grant_access">Dar acceso a todos los archivos</string>
+    <string name="grant_access_hint">Sin este permiso el teléfono solo ve los archivos de Qubit.</string>
+    <string name="open_settings_failed">No se pudo abrir los ajustes</string>
+    <string name="recent_empty">No hay archivos para enviar</string>
+    <string name="recent_title">Recientes</string>
+    <string name="root_app">Archivos de Qubit</string>
+    <string name="root_shared">Almacenamiento del reloj</string>
+    <string name="send_to_phone">Enviar al teléfono</string>
+    <string name="sending">Enviando… %1$d %%</string>
+    <string name="sent_failed">No se pudo enviar</string>
+    <string name="sent_ok">Enviado al teléfono</string>
+    <string name="status_checking">Buscando…</string>
+    <string name="status_connected">Conectado a %1$s</string>
+    <string name="status_connected_hint">Explorá el reloj desde Qubit Explorer en el teléfono</string>
+    <string name="status_no_phone">Sin teléfono</string>
+    <string name="status_no_phone_hint">Instalá Qubit Explorer en el teléfono emparejado. Tocá para reintentar.</string>
+    <string name="storage_free">%1$s libres</string>
+    <string name="storage_total">de %1$s</string>
+</resources>

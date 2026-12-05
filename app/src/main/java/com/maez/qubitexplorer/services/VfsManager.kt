@@ -151,8 +151,25 @@ class VfsManager {
                 path,
                 showHidden
             )
+            StorageProtocol.WEAR -> listWearDirectory(
+                connection ?: throw AppException(R.string.vfs_manager_reloj_no_disponible),
+                path,
+                showHidden
+            )
         }
     }
+
+    private suspend fun listWearDirectory(conn: NetworkConnection, path: String, showHidden: Boolean): List<VfsItem> =
+        try {
+            WearLink.list(conn, path, showHidden)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AppException(
+                if (e.message == com.maez.qubitexplorer.wearlink.WearProtocol.ERR_NO_ACCESS) R.string.vfs_manager_reloj_sin_permiso
+                else R.string.vfs_manager_reloj_no_disponible
+            )
+        }
 
     private fun listLocalDirectory(path: String, showHidden: Boolean): List<VfsItem> {
         val dir = File(path)
@@ -393,8 +410,33 @@ class VfsManager {
                 val conn = connection ?: return@withContext emptyList()
                 collectFtpRecursive(conn, rootPath, recursive, includeDirectories, results, onFoundProgress)
             }
+            StorageProtocol.WEAR -> {
+                val conn = connection ?: return@withContext emptyList()
+                collectWearRecursive(conn, rootPath, recursive, includeDirectories, results, onFoundProgress)
+            }
         }
         results
+    }
+
+    private suspend fun collectWearRecursive(
+        conn: NetworkConnection,
+        path: String,
+        recursive: Boolean,
+        includeDirectories: Boolean,
+        out: MutableList<VfsItem>,
+        onProgress: ((Int, String) -> Unit)?
+    ) {
+        coroutineContext.ensureActive()
+        val children = runCatching { WearLink.list(conn, path, false) }.getOrNull() ?: return
+        for (item in children) {
+            if (item.isDirectory) {
+                if (includeDirectories) out.add(item)
+                if (recursive) collectWearRecursive(conn, item.path, true, includeDirectories, out, onProgress)
+            } else {
+                out.add(item)
+                onProgress?.invoke(out.size, item.name)
+            }
+        }
     }
 
     private suspend fun collectLocalRecursive(
@@ -585,6 +627,14 @@ class VfsManager {
                     ByteArray(0)
                 }
             }
+            StorageProtocol.WEAR -> {
+                val conn = WearLink.resolve(connection, item.connectionId) ?: return@withContext ByteArray(0)
+                try {
+                    WearLink.readBytes(conn, item.path, offset, length)
+                } catch (_: Exception) {
+                    ByteArray(0)
+                }
+            }
         }
     }
 
@@ -624,6 +674,12 @@ class VfsManager {
                     withFtpClient(conn) { ftp ->
                         ftp.makeDirectory(target)
                     }
+                }
+                StorageProtocol.WEAR -> {
+                    val conn = connection ?: return@withContext false
+                    // En la raíz virtual del reloj solo están sus almacenamientos
+                    if (parentPath == "/") return@withContext false
+                    WearLink.mkdir(conn, "${parentPath.trimEnd('/')}/$folderName")
                 }
             }
         } catch (_: Exception) {
@@ -673,6 +729,10 @@ class VfsManager {
                         ftp.rename(item.path, dstPath)
                     }
                 }
+                StorageProtocol.WEAR -> {
+                    val conn = WearLink.resolve(connection, item.connectionId) ?: return@withContext false
+                    WearLink.rename(conn, item.path, newName)
+                }
             }
         } catch (_: Exception) {
             false
@@ -712,6 +772,10 @@ class VfsManager {
                         }
                     }
                 }
+                StorageProtocol.WEAR -> {
+                    val conn = WearLink.resolve(connection, item.connectionId) ?: return@withContext false
+                    WearLink.delete(conn, item.path)
+                }
             }
         } catch (_: Exception) {
             false
@@ -730,6 +794,8 @@ class VfsManager {
         targetFileName: String = source.name
     ): Boolean = withContext(Dispatchers.IO) {
         if (isCancelled?.invoke() == true) return@withContext false
+        @Suppress("NAME_SHADOWING")
+        val sourceConn = if (source.protocol == StorageProtocol.WEAR) WearLink.resolve(sourceConn, source.connectionId) else sourceConn
         
         // Evitar bucle infinito al copiar carpeta en sí misma
         if (source.isDirectory) {
@@ -935,6 +1001,19 @@ class VfsManager {
                         }
                         if (!stored) return@withContext false
                     }
+                    StorageProtocol.WEAR -> {
+                        val conn = targetConn ?: return@withContext false
+                        if (targetParentPath == "/") return@withContext false
+                        val ok = WearLink.upload(
+                            conn,
+                            "${targetParentPath.trimEnd('/')}/$targetFileName",
+                            uploadFile,
+                            if (metadataCopyOptions.preserveDates) source.lastModified else 0L,
+                            if (source.protocol == StorageProtocol.LOCAL) onProgress else null,
+                            isCancelled
+                        )
+                        if (!ok) return@withContext false
+                    }
                 }
 
                 if (isCancelled?.invoke() == true) {
@@ -1009,6 +1088,10 @@ class VfsManager {
                         }
                         ftp.completePendingCommand()
                     }
+                }
+                StorageProtocol.WEAR -> {
+                    val conn = WearLink.resolve(sourceConn, source.connectionId) ?: return@withContext false
+                    WearLink.download(conn, source.path, destFile, onProgress, isCancelled)
                 }
             }
         } catch (_: Exception) {

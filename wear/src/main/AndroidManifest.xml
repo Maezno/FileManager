@@ -8,6 +8,7 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <!-- Para que el teléfono pueda explorar todo el almacenamiento del reloj -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
@@ -18,14 +19,10 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
 
-        <!-- La app funciona sin teléfono emparejado -->
+        <!-- El reloj se explora desde Qubit Explorer en el teléfono: no funciona por sí solo -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
-            android:value="true" />
-
-        <uses-library
-            android:name="com.google.android.wearable"
-            android:required="true" />
+            android:value="false" />
 
         <activity
             android:name=".MainActivity"
@@ -35,5 +32,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Agente que atiende al teléfono por la Data Layer -->
+        <service
+            android:name=".WearAgentService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/qubit" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

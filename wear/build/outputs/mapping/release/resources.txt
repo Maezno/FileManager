@@ -1,0 +1,272 @@
+attr:alpha:2130837504 reachable from from dex
+attr:font:2130837508 reachable from int[] androidx.core.R$styleable.FontFamilyFont
+attr:fontProviderAuthority:2130837509 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderCerts:2130837510 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderFallbackQuery:2130837511 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderFetchStrategy:2130837512 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderFetchTimeout:2130837513 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderPackage:2130837514 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderQuery:2130837515 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontProviderSystemFontFamily:2130837516 reachable from int[] androidx.core.R$styleable.FontFamily
+attr:fontStyle:2130837517 reachable from int[] androidx.core.R$styleable.FontFamilyFont
+attr:fontVariationSettings:2130837518 reachable from int[] androidx.core.R$styleable.FontFamilyFont
+attr:fontWeight:2130837519 reachable from int[] androidx.core.R$styleable.FontFamilyFont
+attr:lStar:2130837522 reachable from from dex
+attr:ttcIndex:2130837527 reachable from int[] androidx.core.R$styleable.FontFamilyFont
+drawable:circular_vignette_bottom:2131034112 reachable from from dex
+drawable:circular_vignette_top:2131034113 reachable from from dex
+drawable:common_full_open_on_phone:2131034114 reachable from from dex
+drawable:ic_launcher:2131034141 reachable from AndroidManifest.xml
+drawable:rectangular_vignette_bottom:2131034155 reachable from from dex
+drawable:rectangular_vignette_top:2131034156 reachable from from dex
+id:accessibility_action_clickable_span:2131099648 reachable from from dex
+id:accessibility_custom_action_0:2131099649 reachable from from dex
+id:accessibility_custom_action_1:2131099650 reachable from from dex
+id:accessibility_custom_action_10:2131099651 reachable from from dex
+id:accessibility_custom_action_11:2131099652 reachable from from dex
+id:accessibility_custom_action_12:2131099653 reachable from from dex
+id:accessibility_custom_action_13:2131099654 reachable from from dex
+id:accessibility_custom_action_14:2131099655 reachable from from dex
+id:accessibility_custom_action_15:2131099656 reachable from from dex
+id:accessibility_custom_action_16:2131099657 reachable from from dex
+id:accessibility_custom_action_17:2131099658 reachable from from dex
+id:accessibility_custom_action_18:2131099659 reachable from from dex
+id:accessibility_custom_action_19:2131099660 reachable from from dex
+id:accessibility_custom_action_2:2131099661 reachable from from dex
+id:accessibility_custom_action_20:2131099662 reachable from from dex
+id:accessibility_custom_action_21:2131099663 reachable from from dex
+id:accessibility_custom_action_22:2131099664 reachable from from dex
+id:accessibility_custom_action_23:2131099665 reachable from from dex
+id:accessibility_custom_action_24:2131099666 reachable from from dex
+id:accessibility_custom_action_25:2131099667 reachable from from dex
+id:accessibility_custom_action_26:2131099668 reachable from from dex
+id:accessibility_custom_action_27:2131099669 reachable from from dex
+id:accessibility_custom_action_28:2131099670 reachable from from dex
+id:accessibility_custom_action_29:2131099671 reachable from from dex
+id:accessibility_custom_action_3:2131099672 reachable from from dex
+id:accessibility_custom_action_30:2131099673 reachable from from dex
+id:accessibility_custom_action_31:2131099674 reachable from from dex
+id:accessibility_custom_action_4:2131099675 reachable from from dex
+id:accessibility_custom_action_5:2131099676 reachable from from dex
+id:accessibility_custom_action_6:2131099677 reachable from from dex
+id:accessibility_custom_action_7:2131099678 reachable from from dex
+id:accessibility_custom_action_8:2131099679 reachable from from dex
+id:accessibility_custom_action_9:2131099680 reachable from from dex
+id:androidx_compose_ui_view_composition_context:2131099688 reachable from from dex
+id:compose_view_saveable_id_tag:2131099693 reachable from from dex
+id:hide_in_inspector_tag:2131099701 reachable from from dex
+id:inspection_slot_table_set:2131099706 reachable from from dex
+id:is_pooling_container_tag:2131099707 reachable from from dex
+id:pooling_container_listener_holder_tag:2131099717 reachable from from dex
+id:report_drawn:2131099718 reachable from from dex
+id:tag_accessibility_actions:2131099722 reachable from from dex
+id:tag_accessibility_clickable_spans:2131099723 reachable from from dex
+id:tag_accessibility_heading:2131099724 reachable from int androidx.core.R$id.tag_accessibility_heading
+id:tag_accessibility_pane_title:2131099725 reachable from int androidx.core.R$id.tag_accessibility_pane_title
+id:tag_screen_reader_focusable:2131099729 reachable from int androidx.core.R$id.tag_screen_reader_focusable
+id:tag_state_description:2131099730 reachable from int androidx.core.R$id.tag_state_description
+id:view_tree_disjoint_parent:2131099739 reachable from from dex
+id:view_tree_lifecycle_owner:2131099740 reachable from from dex
+id:view_tree_on_back_pressed_dispatcher_owner:2131099741 reachable from from dex
+id:view_tree_saved_state_registry_owner:2131099742 reachable from from dex
+id:view_tree_view_model_store_owner:2131099743 reachable from from dex
+id:wrapped_composition_tag:2131099745 reachable from from dex
+integer:google_play_services_version:2131165184 reachable from AndroidManifest.xml
+string:action_back:2131296256 reachable from from dex
+string:androidx_startup:2131296257 reachable from from dex
+string:app_name:2131296258 reachable from AndroidManifest.xml
+string:common_google_play_services_enable_button:2131296268 reachable from from dex
+string:common_google_play_services_enable_text:2131296269 reachable from from dex
+string:common_google_play_services_enable_title:2131296270 reachable from from dex
+string:common_google_play_services_install_button:2131296271 reachable from from dex
+string:common_google_play_services_install_text:2131296272 reachable from from dex
+string:common_google_play_services_install_title:2131296273 reachable from from dex
+string:common_google_play_services_notification_channel_name:2131296274 reachable from from dex
+string:common_google_play_services_notification_ticker:2131296275 reachable from from dex
+string:common_google_play_services_unknown_issue:2131296276 reachable from from dex
+string:common_google_play_services_unsupported_text:2131296277 reachable from from dex
+string:common_google_play_services_update_button:2131296278 reachable from from dex
+string:common_google_play_services_update_text:2131296279 reachable from from dex
+string:common_google_play_services_update_title:2131296280 reachable from from dex
+string:common_google_play_services_updating_text:2131296281 reachable from from dex
+string:common_google_play_services_wear_update_text:2131296282 reachable from from dex
+string:common_open_on_phone:2131296283 reachable from from dex
+string:grant_access:2131296289 reachable from from dex
+string:grant_access_hint:2131296290 reachable from from dex
+string:in_progress:2131296291 reachable from from dex
+string:indeterminate:2131296292 reachable from from dex
+string:not_selected:2131296294 reachable from from dex
+string:open_settings_failed:2131296295 reachable from from dex
+string:recent_empty:2131296298 reachable from from dex
+string:recent_title:2131296299 reachable from from dex
+string:root_app:2131296300 reachable from from dex
+string:root_shared:2131296301 reachable from from dex
+string:selected:2131296302 reachable from from dex
+string:send_to_phone:2131296303 reachable from from dex
+string:sending:2131296304 reachable from from dex
+string:sent_failed:2131296305 reachable from from dex
+string:sent_ok:2131296306 reachable from from dex
+string:state_empty:2131296307 reachable from from dex
+string:state_off:2131296308 reachable from from dex
+string:state_on:2131296309 reachable from from dex
+string:status_checking:2131296311 reachable from from dex
+string:status_connected:2131296312 reachable from from dex
+string:status_connected_hint:2131296313 reachable from from dex
+string:status_no_phone:2131296314 reachable from from dex
+string:status_no_phone_hint:2131296315 reachable from from dex
+string:storage_free:2131296316 reachable from from dex
+string:storage_total:2131296317 reachable from from dex
+string:switch_role:2131296318 reachable from from dex
+string:tab:2131296319 reachable from from dex
+string:template_percent:2131296320 reachable from from dex
+array:android_wear_capabilities:2130771968 is not reachable.
+attr:buttonSize:2130837505 is not reachable.
+attr:circleCrop:2130837506 is not reachable.
+attr:colorScheme:2130837507 is not reachable.
+attr:font:2130837508 is not reachable.
+attr:fontProviderAuthority:2130837509 is not reachable.
+attr:fontProviderCerts:2130837510 is not reachable.
+attr:fontProviderFallbackQuery:2130837511 is not reachable.
+attr:fontProviderFetchStrategy:2130837512 is not reachable.
+attr:fontProviderFetchTimeout:2130837513 is not reachable.
+attr:fontProviderPackage:2130837514 is not reachable.
+attr:fontProviderQuery:2130837515 is not reachable.
+attr:fontProviderSystemFontFamily:2130837516 is not reachable.
+attr:fontStyle:2130837517 is not reachable.
+attr:fontVariationSettings:2130837518 is not reachable.
+attr:fontWeight:2130837519 is not reachable.
+attr:imageAspectRatio:2130837520 is not reachable.
+attr:imageAspectRatioAdjust:2130837521 is not reachable.
+attr:nestedScrollViewStyle:2130837523 is not reachable.
+attr:queryPatterns:2130837524 is not reachable.
+attr:scopeUris:2130837525 is not reachable.
+attr:shortcutMatchRequired:2130837526 is not reachable.
+attr:ttcIndex:2130837527 is not reachable.
+color:androidx_core_ripple_material_light:2130903040 is not reachable.
+color:androidx_core_secondary_text_default_material_light:2130903041 is not reachable.
+color:call_notification_answer_color:2130903042 is not reachable.
+color:call_notification_decline_color:2130903043 is not reachable.
+color:common_google_signin_btn_text_dark:2130903044 is not reachable.
+color:common_google_signin_btn_text_dark_default:2130903045 is not reachable.
+color:common_google_signin_btn_text_dark_disabled:2130903046 is not reachable.
+color:common_google_signin_btn_text_dark_focused:2130903047 is not reachable.
+color:common_google_signin_btn_text_dark_pressed:2130903048 is not reachable.
+color:common_google_signin_btn_text_light:2130903049 is not reachable.
+color:common_google_signin_btn_text_light_default:2130903050 is not reachable.
+color:common_google_signin_btn_text_light_disabled:2130903051 is not reachable.
+color:common_google_signin_btn_text_light_focused:2130903052 is not reachable.
+color:common_google_signin_btn_text_light_pressed:2130903053 is not reachable.
+color:common_google_signin_btn_tint:2130903054 is not reachable.
+color:notification_action_color_filter:2130903055 is not reachable.
+color:notification_icon_bg_color:2130903056 is not reachable.
+color:vector_tint_color:2130903057 is not reachable.
+color:vector_tint_theme_color:2130903058 is not reachable.
+dimen:compat_button_inset_horizontal_material:2130968576 is not reachable.
+dimen:compat_button_inset_vertical_material:2130968577 is not reachable.
+dimen:compat_button_padding_horizontal_material:2130968578 is not reachable.
+dimen:compat_button_padding_vertical_material:2130968579 is not reachable.
+dimen:compat_control_corner_material:2130968580 is not reachable.
+dimen:compat_notification_large_icon_max_height:2130968581 is not reachable.
+dimen:compat_notification_large_icon_max_width:2130968582 is not reachable.
+dimen:notification_action_icon_size:2130968583 is not reachable.
+dimen:notification_action_text_size:2130968584 is not reachable.
+dimen:notification_big_circle_margin:2130968585 is not reachable.
+dimen:notification_content_margin_start:2130968586 is not reachable.
+dimen:notification_large_icon_height:2130968587 is not reachable.
+dimen:notification_large_icon_width:2130968588 is not reachable.
+dimen:notification_main_column_padding_top:2130968589 is not reachable.
+dimen:notification_media_narrow_margin:2130968590 is not reachable.
+dimen:notification_right_icon_size:2130968591 is not reachable.
+dimen:notification_right_side_padding_top:2130968592 is not reachable.
+dimen:notification_small_icon_background_padding:2130968593 is not reachable.
+dimen:notification_small_icon_size_as_large:2130968594 is not reachable.
+dimen:notification_subtext_size:2130968595 is not reachable.
+dimen:notification_top_pad:2130968596 is not reachable.
+dimen:notification_top_pad_large_text:2130968597 is not reachable.
+drawable:common_google_signin_btn_icon_dark:2131034115 is not reachable.
+drawable:common_google_signin_btn_icon_dark_focused:2131034116 is not reachable.
+drawable:common_google_signin_btn_icon_dark_normal:2131034117 is not reachable.
+drawable:common_google_signin_btn_icon_dark_normal_background:2131034118 is not reachable.
+drawable:common_google_signin_btn_icon_disabled:2131034119 is not reachable.
+drawable:common_google_signin_btn_icon_light:2131034120 is not reachable.
+drawable:common_google_signin_btn_icon_light_focused:2131034121 is not reachable.
+drawable:common_google_signin_btn_icon_light_normal:2131034122 is not reachable.
+drawable:common_google_signin_btn_icon_light_normal_background:2131034123 is not reachable.
+drawable:common_google_signin_btn_text_dark:2131034124 is not reachable.
+drawable:common_google_signin_btn_text_dark_focused:2131034125 is not reachable.
+drawable:common_google_signin_btn_text_dark_normal:2131034126 is not reachable.
+drawable:common_google_signin_btn_text_dark_normal_background:2131034127 is not reachable.
+drawable:common_google_signin_btn_text_disabled:2131034128 is not reachable.
+drawable:common_google_signin_btn_text_light:2131034129 is not reachable.
+drawable:common_google_signin_btn_text_light_focused:2131034130 is not reachable.
+drawable:common_google_signin_btn_text_light_normal:2131034131 is not reachable.
+drawable:common_google_signin_btn_text_light_normal_background:2131034132 is not reachable.
+drawable:googleg_disabled_color_18:2131034133 is not reachable.
+drawable:googleg_standard_color_18:2131034134 is not reachable.
+drawable:ic_call_answer:2131034135 is not reachable.
+drawable:ic_call_answer_low:2131034136 is not reachable.
+drawable:ic_call_answer_video:2131034137 is not reachable.
+drawable:ic_call_answer_video_low:2131034138 is not reachable.
+drawable:ic_call_decline:2131034139 is not reachable.
+drawable:ic_call_decline_low:2131034140 is not reachable.
+drawable:notification_action_background:2131034142 is not reachable.
+drawable:notification_bg:2131034143 is not reachable.
+drawable:notification_bg_low:2131034144 is not reachable.
+drawable:notification_bg_low_normal:2131034145 is not reachable.
+drawable:notification_bg_low_pressed:2131034146 is not reachable.
+drawable:notification_bg_normal:2131034147 is not reachable.
+drawable:notification_bg_normal_pressed:2131034148 is not reachable.
+drawable:notification_icon_background:2131034149 is not reachable.
+drawable:notification_oversize_large_icon_bg:2131034150 is not reachable.
+drawable:notification_template_icon_bg:2131034151 is not reachable.
+drawable:notification_template_icon_low_bg:2131034152 is not reachable.
+drawable:notification_tile_bg:2131034153 is not reachable.
+drawable:notify_panel_notification_icon_bg:2131034154 is not reachable.
+integer:status_bar_notification_info_maxnum:2131165185 is not reachable.
+layout:custom_dialog:2131230720 is not reachable.
+layout:ime_base_split_test_activity:2131230721 is not reachable.
+layout:ime_secondary_split_test_activity:2131230722 is not reachable.
+layout:notification_action:2131230723 is not reachable.
+layout:notification_action_tombstone:2131230724 is not reachable.
+layout:notification_template_custom_big:2131230725 is not reachable.
+layout:notification_template_icon_group:2131230726 is not reachable.
+layout:notification_template_part_chronometer:2131230727 is not reachable.
+layout:notification_template_part_time:2131230728 is not reachable.
+string:call_notification_answer_action:2131296259 is not reachable.
+string:call_notification_answer_video_action:2131296260 is not reachable.
+string:call_notification_decline_action:2131296261 is not reachable.
+string:call_notification_hang_up_action:2131296262 is not reachable.
+string:call_notification_incoming_text:2131296263 is not reachable.
+string:call_notification_ongoing_text:2131296264 is not reachable.
+string:call_notification_screening_text:2131296265 is not reachable.
+string:close_drawer:2131296266 is not reachable.
+string:close_sheet:2131296267 is not reachable.
+string:common_signin_button_text:2131296284 is not reachable.
+string:common_signin_button_text_long:2131296285 is not reachable.
+string:default_error_message:2131296286 is not reachable.
+string:default_popup_window_title:2131296287 is not reachable.
+string:dropdown_menu:2131296288 is not reachable.
+string:navigation_menu:2131296293 is not reachable.
+string:range_end:2131296296 is not reachable.
+string:range_start:2131296297 is not reachable.
+string:status_bar_notification_info_overflow:2131296310 is not reachable.
+string:tooltip_description:2131296321 is not reachable.
+string:tooltip_label:2131296322 is not reachable.
+style:DialogWindowTheme:2131361792 is not reachable.
+style:FloatingDialogTheme:2131361793 is not reachable.
+style:FloatingDialogWindowTheme:2131361794 is not reachable.
+style:TextAppearance_Compat_Notification:2131361795 is not reachable.
+style:TextAppearance_Compat_Notification_Info:2131361796 is not reachable.
+style:TextAppearance_Compat_Notification_Line2:2131361797 is not reachable.
+style:TextAppearance_Compat_Notification_Time:2131361798 is not reachable.
+style:TextAppearance_Compat_Notification_Title:2131361799 is not reachable.
+style:Widget_Compat_NotificationActionContainer:2131361800 is not reachable.
+style:Widget_Compat_NotificationActionText:2131361801 is not reachable.
+styleable:Capability:2131427328 is not reachable.
+styleable:ColorStateListItem:2131427329 is not reachable.
+styleable:FontFamily:2131427330 is not reachable.
+styleable:FontFamilyFont:2131427331 is not reachable.
+styleable:GradientColor:2131427332 is not reachable.
+styleable:GradientColorItem:2131427333 is not reachable.
+styleable:LoadingImageView:2131427334 is not reachable.
+styleable:SignInButton:2131427335 is not reachable.

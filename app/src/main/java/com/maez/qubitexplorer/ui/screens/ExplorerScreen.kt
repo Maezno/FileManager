@@ -13,6 +13,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import com.maez.qubitexplorer.ui.theme.Motion
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.Watch
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -252,6 +253,8 @@ fun ExplorerScreen(
     val savedConnections by viewModel.savedConnections.collectAsState()
     val confirmBeforeDelete by viewModel.confirmBeforeDelete.collectAsState()
     val storageVolumes by viewModel.storageVolumes.collectAsState()
+    val watches by viewModel.watches.collectAsState()
+    LaunchedEffect(Unit) { viewModel.refreshWatches() }
 
     ExplorerScreenContent(
         currentPath = currentPath,
@@ -284,6 +287,8 @@ fun ExplorerScreen(
         onOpenQuickLocalFolder = { viewModel.openQuickLocalFolder(it) },
         storageVolumes = storageVolumes,
         onOpenVolume = { viewModel.openVolume(it) },
+        watches = watches,
+        onOpenWatch = { viewModel.openWatch(it) },
         onNavigateUp = { viewModel.navigateUp() },
         onNavigateToPath = { viewModel.loadDirectory(it, currentProtocol, activeConnection) },
         onRefreshDirectory = { viewModel.refreshCurrentDirectory() },
@@ -506,6 +511,8 @@ fun ExplorerScreenContent(
     onOpenQuickLocalFolder: (String?) -> Unit = {},
     storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume> = emptyList(),
     onOpenVolume: (com.maez.qubitexplorer.services.ExternalVolume) -> Unit = {},
+    watches: List<com.maez.qubitexplorer.services.WatchNode> = emptyList(),
+    onOpenWatch: (com.maez.qubitexplorer.services.WatchNode) -> Unit = {},
     onNavigateUp: () -> Unit = {},
     onNavigateToPath: (String) -> Unit = {},
     onRefreshDirectory: () -> Unit = {},
@@ -654,6 +661,24 @@ fun ExplorerScreenContent(
                 )
             }
 
+            // Relojes Wear OS con el agente de Qubit: se exploran como una ubicación más
+            watches.forEach { watch ->
+                val key = "WEAR_${watch.id}"
+                val isSelected = currentProtocol == StorageProtocol.WEAR && activeShortcutKey == key
+                val remembered = rememberedTabPaths[key]
+                val isNotAtRoot = if (isSelected) currentPath != "/" else remembered != null && remembered != "/"
+                SelectChip(
+                    text = watch.name,
+                    icon = Icons.Default.Watch,
+                    selected = isSelected,
+                    onClick = { onOpenWatch(watch) },
+                    accent = Aqua,
+                    onClear = if (isNotAtRoot) {
+                        { onResetTabToRoot(key, com.maez.qubitexplorer.services.WearLink.connectionFor(watch), null) }
+                    } else null
+                )
+            }
+
             @Composable
             fun renderNetworkChip(conn: NetworkConnection) {
                 val key = "NET_${conn.id}"
@@ -752,6 +777,7 @@ fun ExplorerScreenContent(
                         StorageProtocol.LOCAL -> stringResource(R.string.explorer_almacenamiento_local)
                         StorageProtocol.SMB -> stringResource(R.string.explorer_red_smb, activeConnection?.name ?: activeConnection?.host.orEmpty())
                         StorageProtocol.FTP -> stringResource(R.string.explorer_red_ftp, activeConnection?.name ?: activeConnection?.host.orEmpty())
+                        StorageProtocol.WEAR -> stringResource(R.string.explorer_reloj, activeConnection?.name.orEmpty())
                     }
                     Text(
                         text = badge,
