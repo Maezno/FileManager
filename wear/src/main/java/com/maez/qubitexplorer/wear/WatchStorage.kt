@@ -43,7 +43,7 @@ object WatchStorage {
     /** Últimos archivos multimedia y grabaciones del reloj, para enviar al teléfono. */
     fun recentFiles(context: Context, limit: Int = 20): List<File> {
         val dirs = buildList {
-            if (hasAllFilesAccess()) {
+            if (hasAllFilesAccess() || Permissions.hasMedia(context)) {
                 val base = Environment.getExternalStorageDirectory()
                 listOf("DCIM", "Pictures", "Recordings", "Music", "Movies", "Download", "Documents")
                     .forEach { add(File(base, it)) }
