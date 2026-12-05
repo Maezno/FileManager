@@ -17,8 +17,8 @@ android {
         minSdk = 30
         targetSdk = 36
         // Rango propio (1000+) para no chocar con los versionCode de la app del teléfono
-        versionCode = 1000
-        versionName = "1.0.0"
+        versionCode = 1001
+        versionName = "1.1.0"
     }
 
     // Misma clave de subida que la app del teléfono (keystore.properties, fuera de git)
@@ -64,6 +64,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
+    // Wear Compose trae un Fragment viejo; 1.3+ es necesario para pedir permisos con ActivityResult
+    implementation(libs.fragment)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.tooling.preview)
