@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "QubitExplorer"
 include(":app")
+include(":wear")
