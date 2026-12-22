@@ -80,8 +80,10 @@ import androidx.compose.ui.unit.sp
 import com.maez.qubitexplorer.R
 import com.maez.qubitexplorer.model.GalleryAlbum
 import com.maez.qubitexplorer.model.GalleryMedia
+import com.maez.qubitexplorer.model.JustifiedCell
 import com.maez.qubitexplorer.model.VfsItem
 import com.maez.qubitexplorer.model.toAlbums
+import com.maez.qubitexplorer.model.toJustifiedCells
 import com.maez.qubitexplorer.model.toSections
 import com.maez.qubitexplorer.ui.components.DragSelection
 import com.maez.qubitexplorer.ui.components.EmptyState
@@ -109,9 +111,16 @@ private const val TAB_PHOTOS = 1
 private const val TAB_VIDEOS = 2
 private const val TAB_ALBUMS = 3
 
-private const val MIN_COLUMNS = 2
+/** El nivel más cercano muestra cada foto en su proporción real, en filas; los demás, miniaturas cuadradas. */
+private const val JUSTIFIED_LEVEL = 2
 private const val MAX_COLUMNS = 6
 private const val DEFAULT_COLUMNS = 3
+
+/** Espacios en que se divide una fila con proporciones reales, y el alto que se busca para ella. */
+private const val JUSTIFIED_SLOTS = 240
+private val JUSTIFIED_ROW_HEIGHT = 150.dp
+
+private val GRID_GAP = 3.dp
 
 /** Desde esta cantidad de columnas se agrupa por mes: por día quedarían filas casi vacías. */
 private const val MONTH_COLUMNS = 5
@@ -321,7 +330,8 @@ private sealed interface GridEntry {
     val date: LocalDate
 
     data class Header(override val date: LocalDate, val files: List<VfsItem>) : GridEntry
-    data class Item(override val date: LocalDate, val media: GalleryMedia) : GridEntry
+    /** [cell] solo está en el nivel con proporciones reales. */
+    data class Item(override val date: LocalDate, val media: GalleryMedia, val cell: JustifiedCell? = null) : GridEntry
 }
 
 @Composable
@@ -336,12 +346,7 @@ private fun MediaGrid(
     onToggleGroup: (List<VfsItem>) -> Unit
 ) {
     val byMonth = columns >= MONTH_COLUMNS
-    val entries = remember(media, byMonth) {
-        media.toSections(byMonth).flatMap { section ->
-            listOf(GridEntry.Header(section.date, section.media.map { it.file })) +
-                section.media.map { GridEntry.Item(section.date, it) }
-        }
-    }
+    val isJustified = columns == JUSTIFIED_LEVEL
     val byPath = remember(media) { media.associateBy { it.file.path } }
     val currentMedia by rememberUpdatedState(media)
     val currentByPath by rememberUpdatedState(byPath)
@@ -350,13 +355,25 @@ private fun MediaGrid(
     val dragSelection = remember { DragSelection() }
     val isSelecting = selectedPaths.isNotEmpty()
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val gridWidth = maxWidth
+        val entries = remember(media, byMonth, isJustified, gridWidth) {
+            media.toSections(byMonth).flatMap { section ->
+                val items = if (isJustified) {
+                    section.media.toJustifiedCells(gridWidth / JUSTIFIED_ROW_HEIGHT, JUSTIFIED_SLOTS)
+                        .map { GridEntry.Item(section.date, it.media, it) }
+                } else {
+                    section.media.map { GridEntry.Item(section.date, it) }
+                }
+                listOf(GridEntry.Header(section.date, section.media.map { it.file })) + items
+            }
+        }
         LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+            columns = GridCells.Fixed(if (isJustified) JUSTIFIED_SLOTS else columns),
             state = state,
             modifier = Modifier
                 .fillMaxSize()
-                .pinchColumns { step -> onColumnsChange((currentColumns + step).coerceIn(MIN_COLUMNS, MAX_COLUMNS)) }
+                .pinchColumns { step -> onColumnsChange((currentColumns + step).coerceIn(JUSTIFIED_LEVEL, MAX_COLUMNS)) }
                 .dragToSelect(
                     scrollState = state,
                     keyAt = { offset ->
@@ -376,8 +393,9 @@ private fun MediaGrid(
                         dragSelection.update(items.map { it.file.path }, startKey, currentKey) { onToggle(items[it].file) }
                     }
                 ),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            // Con proporciones reales cada celda ocupa muchos espacios, así que la separación va dentro de ella
+            horizontalArrangement = Arrangement.spacedBy(if (isJustified) 0.dp else GRID_GAP),
+            verticalArrangement = Arrangement.spacedBy(GRID_GAP)
         ) {
             items(
                 items = entries,
@@ -387,7 +405,12 @@ private fun MediaGrid(
                         is GridEntry.Item -> entry.media.file.path
                     }
                 },
-                span = { entry -> GridItemSpan(if (entry is GridEntry.Header) maxLineSpan else 1) },
+                span = { entry ->
+                    when (entry) {
+                        is GridEntry.Header -> GridItemSpan(maxLineSpan)
+                        is GridEntry.Item -> GridItemSpan(entry.cell?.span ?: 1)
+                    }
+                },
                 contentType = { it is GridEntry.Header }
             ) { entry ->
                 when (entry) {
@@ -399,13 +422,20 @@ private fun MediaGrid(
                     )
                     is GridEntry.Item -> {
                         val file = entry.media.file
+                        val shape = entry.cell?.let {
+                            Modifier.padding(end = if (it.endsRow) 0.dp else GRID_GAP).height(gridWidth / it.rowRatio)
+                        } ?: Modifier.aspectRatio(1f)
                         MediaCell(
                             media = entry.media,
-                            sizePx = if (columns <= DEFAULT_COLUMNS) 512 else 256,
+                            sizePx = when {
+                                isJustified -> 768
+                                columns <= DEFAULT_COLUMNS -> 512
+                                else -> 256
+                            },
                             isSelecting = isSelecting,
                             isSelected = file.path in selectedPaths,
                             onClick = { if (isSelecting) onToggle(file) else onOpen(entry.media) },
-                            modifier = Modifier.animateItem()
+                            modifier = Modifier.animateItem().then(shape)
                         )
                     }
                 }
@@ -417,7 +447,7 @@ private fun MediaGrid(
     }
 }
 
-/** Pellizcar cambia el tamaño de las miniaturas: +1 columna al juntar los dedos, -1 al separarlos. */
+/** Pellizcar cambia el nivel de zoom: +1 columna al juntar los dedos, -1 al separarlos. */
 private fun Modifier.pinchColumns(onStep: (Int) -> Unit): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -481,7 +511,7 @@ private fun MediaCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier.aspectRatio(1f).clickable(onClick = onClick)) {
+    Box(modifier.clickable(onClick = onClick)) {
         GalleryThumbnail(media, sizePx, Modifier.fillMaxSize())
         if (isSelected) {
             Box(Modifier.fillMaxSize().background(Violet.copy(alpha = 0.35f)).border(3.dp, Violet))

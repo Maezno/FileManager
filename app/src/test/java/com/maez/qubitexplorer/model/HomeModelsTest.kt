@@ -54,4 +54,38 @@ class HomeModelsTest {
         assertEquals("LOCAL_DCIM", shortcutKey("DCIM/Camera"))
         assertEquals("LOCAL_Download", FolderShortcut(ShortcutKind.DOWNLOADS, "Download", 0).key)
     }
+
+    private fun shaped(vararg ratios: Float) =
+        ratios.mapIndexed { i, ratio -> media(i.toLong(), "2026-12-21T10:00:00").copy(aspectRatio = ratio) }
+
+    private fun rows(cells: List<JustifiedCell>): List<List<JustifiedCell>> {
+        val rows = mutableListOf(mutableListOf<JustifiedCell>())
+        cells.forEach { rows.last() += it; if (it.endsRow) rows += mutableListOf<JustifiedCell>() }
+        return rows.dropLast(1)
+    }
+
+    @Test
+    fun laProporcionTieneEnCuentaElGiro() {
+        assertEquals(0.75f, displayAspectRatio(4000, 3000, 90), 0.001f)
+        assertEquals(1.333f, displayAspectRatio(4000, 3000, 180), 0.001f)
+        assertEquals(1f, displayAspectRatio(0, 0, 0), 0.001f)
+    }
+
+    @Test
+    fun lasFilasLlenanElAnchoYRespetanLaProporcion() {
+        val list = shaped(0.75f, 1.33f, 0.75f, 1.78f, 1.78f, 0.45f, 0.56f, 1.33f, 0.75f, 0.75f, 1f, 1.33f)
+        val cells = list.toJustifiedCells(targetRatio = 2.4f, slots = 240)
+        assertEquals(list, cells.map { it.media })
+        rows(cells).dropLast(1).forEach { row ->
+            assertEquals(240, row.sumOf { it.span })
+            row.forEach { assertEquals(it.media.aspectRatio, it.span / 240f * it.rowRatio, 0.02f) }
+        }
+    }
+
+    @Test
+    fun lasApaisadasVanDeADosYLaUltimaFilaNoSeEstira() {
+        val rows = rows(shaped(1.78f, 1.78f, 1.78f, 1.78f, 0.75f).toJustifiedCells(targetRatio = 2.4f, slots = 240))
+        assertEquals(listOf(2, 2, 1), rows.map { it.size })
+        assertEquals(75, rows.last().single().span)
+    }
 }

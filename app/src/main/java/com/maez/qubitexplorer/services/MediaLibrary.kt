@@ -16,6 +16,7 @@ import com.maez.qubitexplorer.model.FolderShortcut
 import com.maez.qubitexplorer.model.GalleryMedia
 import com.maez.qubitexplorer.model.ShortcutKind
 import com.maez.qubitexplorer.model.VfsItem
+import com.maez.qubitexplorer.model.displayAspectRatio
 import com.maez.qubitexplorer.ui.components.ThumbnailCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,7 +39,7 @@ class MediaLibrary(private val context: Context) {
 
     /** Todas las fotos y videos del dispositivo, de lo más nuevo a lo más viejo. */
     suspend fun gallery(): List<GalleryMedia> = withContext(Dispatchers.IO) {
-        val projection = BASE_COLUMNS + arrayOf(COL_DATE_TAKEN, COL_DURATION)
+        val projection = BASE_COLUMNS + arrayOf(COL_DATE_TAKEN, COL_DURATION, COL_WIDTH, COL_HEIGHT, COL_ORIENTATION)
         val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (" +
             "${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, ${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
         val media = ArrayList<GalleryMedia>()
@@ -49,7 +50,8 @@ class MediaLibrary(private val context: Context) {
                     id = c.getLong(0),
                     file = file,
                     takenAt = c.getLong(5).takeIf { it > 0L } ?: file.lastModified,
-                    durationMs = c.getLong(6)
+                    durationMs = c.getLong(6),
+                    aspectRatio = displayAspectRatio(c.getInt(7), c.getInt(8), c.getInt(9))
                 )
             }
             true
@@ -108,6 +110,9 @@ class MediaLibrary(private val context: Context) {
     private companion object {
         const val COL_DATE_TAKEN = "datetaken"
         const val COL_DURATION = "duration"
+        const val COL_WIDTH = "width"
+        const val COL_HEIGHT = "height"
+        const val COL_ORIENTATION = "orientation"
 
         @Suppress("DEPRECATION")
         val BASE_COLUMNS = arrayOf(
