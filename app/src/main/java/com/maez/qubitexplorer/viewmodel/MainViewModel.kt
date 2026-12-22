@@ -527,6 +527,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         refreshStorageVolumes()
         refreshHome()
+        TransferManager.onLocalFilesWritten = { files -> viewModelScope.launch { mediaLibrary.index(files) } }
         getApplication<Application>().contentResolver.registerContentObserver(
             android.provider.MediaStore.Files.getContentUri("external"), true, mediaObserver
         )
@@ -1301,6 +1302,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 _archive.value = _archive.value?.copy(extracting = false, error = archiveErrorMessage(e))
             }
+            // En otra corrutina: si se canceló la extracción, lo ya extraído también tiene que indexarse
+            viewModelScope.launch { mediaLibrary.index(listOf(dest)) }
         }
     }
 
@@ -1433,6 +1436,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val conn = item.connectionId?.let { id -> _savedConnections.value.find { it.id == id } } ?: _activeConnection.value
             val ok = vfsManager.renameItem(item, newName.trim(), conn)
             if (ok) {
+                if (item.protocol == StorageProtocol.LOCAL) mediaLibrary.index(listOf(File(item.parentPath, newName.trim())))
                 refreshCurrentDirectory()
             } else {
                 Toast.makeText(getApplication(), str(R.string.main_view_model_no_se_pudo_renombrar), Toast.LENGTH_SHORT).show()

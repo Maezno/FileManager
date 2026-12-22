@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
@@ -69,6 +70,15 @@ class MediaLibrary(private val context: Context) {
         recent
     }
 
+    /**
+     * Avisa al sistema de archivos nuevos o renombrados. Sin este aviso una foto copiada no entra en el índice y la
+     * galería no la muestra. Las carpetas se recorren acá porque antes de Android 10 el sistema no lo hace.
+     */
+    suspend fun index(files: List<File>) = withContext(Dispatchers.IO) {
+        val paths = files.flatMap { root -> root.walkTopDown().filter { it.isFile }.map { it.absolutePath } }
+        if (paths.isNotEmpty()) MediaScannerConnection.scanFile(context, paths.toTypedArray(), null, null)
+    }
+
     private fun query(projection: Array<String>, selection: String, order: String?, onRow: (Cursor) -> Boolean) {
         // Sin permiso o con el almacenamiento desmontado no hay índice: se muestra vacío
         runCatching {
@@ -83,6 +93,8 @@ class MediaLibrary(private val context: Context) {
         val size = getLong(3)
         // Fuera lo vacío, lo oculto y los datos internos de otras apps
         if (size <= 0L || "/." in path || "/Android/data/" in path || "/Android/obb/" in path) return null
+        // Antes de Android 11 el índice conserva lo que se borró directamente del disco
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !File(path).exists()) return null
         return VfsItem(
             path = path,
             name = getString(2) ?: path.substringAfterLast('/'),

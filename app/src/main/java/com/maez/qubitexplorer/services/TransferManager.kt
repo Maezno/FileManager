@@ -41,6 +41,9 @@ object TransferManager {
 
     var onTransferFinished: ((TransferJob, Boolean) -> Unit)? = null
 
+    /** Archivos y carpetas locales que dejó cada transferencia, también las canceladas a medias. */
+    var onLocalFilesWritten: ((List<File>) -> Unit)? = null
+
     fun enqueue(job: TransferJob) {
         _jobs.update { current ->
             val list = current.toMutableList()
@@ -121,6 +124,7 @@ object TransferManager {
 
         var allSuccess = true
         var isCancelled = false
+        val writtenLocally = mutableListOf<File>()
 
         // Las carpetas no traen tamaño propio: se suma su contenido para que el progreso sea real
         if (job.items.any { it.isDirectory }) {
@@ -226,6 +230,11 @@ object TransferManager {
                 targetFileName = targetFileName
             )
 
+            // Una carpeta interrumpida puede haber dejado parte de su contenido
+            if (job.targetProtocol == StorageProtocol.LOCAL && (success || item.isDirectory)) {
+                writtenLocally += File(job.targetParentPath, targetFileName)
+            }
+
             if (!success) {
                 if (cancelledJobIds.contains(job.id)) {
                     isCancelled = true
@@ -234,6 +243,8 @@ object TransferManager {
                 allSuccess = false
             }
         }
+
+        if (writtenLocally.isNotEmpty()) onLocalFilesWritten?.invoke(writtenLocally)
 
         val finalStatus = when {
             isCancelled -> TransferStatus.CANCELLED
