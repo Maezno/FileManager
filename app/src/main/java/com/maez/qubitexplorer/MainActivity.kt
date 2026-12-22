@@ -19,17 +19,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Security
@@ -52,7 +42,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,7 +62,6 @@ import com.maez.qubitexplorer.services.ExternalPathResolver
 import com.maez.qubitexplorer.ui.components.AppBackground
 import com.maez.qubitexplorer.ui.components.AppBottomNavigationBar
 import com.maez.qubitexplorer.ui.components.GlassAlertDialog
-import com.maez.qubitexplorer.ui.components.GlassSurface
 import com.maez.qubitexplorer.ui.components.IconBadge
 import com.maez.qubitexplorer.ui.components.MediaPreviewDialog
 import com.maez.qubitexplorer.ui.components.MediaViewerScreen
@@ -90,7 +78,6 @@ import com.maez.qubitexplorer.ui.theme.TextMuted
 import com.maez.qubitexplorer.ui.theme.ThemeMode
 import com.maez.qubitexplorer.ui.theme.TextPrimary
 import com.maez.qubitexplorer.ui.theme.TextSecondary
-import com.maez.qubitexplorer.ui.theme.WarningAmber
 import com.maez.qubitexplorer.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {

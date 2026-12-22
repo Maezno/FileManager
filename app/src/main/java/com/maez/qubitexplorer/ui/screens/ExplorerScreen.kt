@@ -4,12 +4,7 @@ import com.maez.qubitexplorer.ui.theme.PopupSurface
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import com.maez.qubitexplorer.ui.theme.Motion
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Usb
@@ -19,13 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -54,8 +46,6 @@ import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -67,27 +57,20 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -99,39 +82,30 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.maez.qubitexplorer.R
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maez.qubitexplorer.model.ClipboardState
-import com.maez.qubitexplorer.model.ConflictRequest
 import com.maez.qubitexplorer.model.ConflictResolution
 import com.maez.qubitexplorer.model.ExplorerSearchFilters
 import com.maez.qubitexplorer.model.ExplorerSearchTab
@@ -147,30 +121,23 @@ import com.maez.qubitexplorer.services.ConnectionStorage
 import com.maez.qubitexplorer.services.TransferManager
 import com.maez.qubitexplorer.services.VfsManager
 import com.maez.qubitexplorer.ui.components.AppProgressBar
-import com.maez.qubitexplorer.ui.components.CardShape
-import com.maez.qubitexplorer.ui.components.ControlShape
 import com.maez.qubitexplorer.ui.components.EmptyState
 import com.maez.qubitexplorer.ui.components.FileThumbnailBox
 import com.maez.qubitexplorer.ui.components.GlassAlertDialog
 import com.maez.qubitexplorer.ui.components.GlassDropdownMenu
-import com.maez.qubitexplorer.ui.components.GlassIconButton
 import com.maez.qubitexplorer.ui.components.GlassSearchField
 import com.maez.qubitexplorer.ui.components.DragSelection
 import com.maez.qubitexplorer.ui.components.dragToSelect
 import com.maez.qubitexplorer.ui.components.GlassSurface
-import com.maez.qubitexplorer.ui.components.IconBadge
 import com.maez.qubitexplorer.ui.components.IconBubble
 import com.maez.qubitexplorer.ui.components.PrimaryButton
 import com.maez.qubitexplorer.ui.components.SecondaryButton
 import com.maez.qubitexplorer.ui.components.SelectChip
 import com.maez.qubitexplorer.ui.components.appTextFieldColors
 import com.maez.qubitexplorer.ui.theme.Aqua
-import com.maez.qubitexplorer.ui.theme.BgElevated
-import com.maez.qubitexplorer.ui.theme.CardDark
 import com.maez.qubitexplorer.ui.theme.Danger
 import com.maez.qubitexplorer.ui.theme.QubitExplorerTheme
 import com.maez.qubitexplorer.ui.theme.GlassBorder
-import com.maez.qubitexplorer.ui.theme.GlassCardShape
 import com.maez.qubitexplorer.ui.theme.GlassChipShape
 import com.maez.qubitexplorer.ui.theme.GlassFill
 import com.maez.qubitexplorer.ui.theme.SelectedViolet
@@ -655,6 +622,7 @@ fun ExplorerScreenContent(
     onPromptCredentials: (String, Int, String, String, Boolean) -> Unit = { _, _, _, _, _ -> }
 ) {
     val isSelectionMode = selectedPaths.isNotEmpty()
+    val showSearch = isSearchOpen
 
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
@@ -824,7 +792,6 @@ fun ExplorerScreenContent(
 
         // 2. Barra única: volver, ruta (o búsqueda) y el menú con las acciones de la carpeta.
         // Al seleccionar, la barra de selección entra desde la izquierda y ocupa su lugar
-        val showSearch = isSearchOpen
         Box(
             modifier = Modifier
                 .fillMaxWidth()
