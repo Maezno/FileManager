@@ -285,7 +285,7 @@ private fun ShortcutGrid(shortcuts: List<FolderShortcut>, onOpen: (String) -> Un
                             .clickable { onOpen(shortcut.subFolder) }
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             IconBubble(icon = icon, tint = color, size = 40.dp)
@@ -293,7 +293,9 @@ private fun ShortcutGrid(shortcuts: List<FolderShortcut>, onOpen: (String) -> Un
                             Text(
                                 stringResource(shortcut.kind.labelRes),
                                 color = TextPrimary,
-                                fontSize = 12.sp,
+                                // Sin espaciado: "Documentos" tiene que entrar también con la letra del sistema agrandada
+                                fontSize = 11.sp,
+                                letterSpacing = 0.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
