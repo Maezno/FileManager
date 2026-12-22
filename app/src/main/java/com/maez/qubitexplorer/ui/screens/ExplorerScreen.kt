@@ -89,6 +89,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.ui.focus.FocusRequester
@@ -226,9 +228,7 @@ fun parseBreadcrumbs(
 
 @Composable
 fun ExplorerScreen(
-    viewModel: MainViewModel,
-    hasAllFilesAccess: Boolean = true,
-    onRequestStoragePermissions: () -> Unit = {}
+    viewModel: MainViewModel
 ) {
     val currentPath by viewModel.currentPath.collectAsState()
     val currentProtocol by viewModel.currentProtocol.collectAsState()
@@ -311,13 +311,9 @@ fun ExplorerScreen(
         selectedPaths = selectedPaths,
         savedConnections = savedConnections,
         confirmBeforeDelete = confirmBeforeDelete,
-        hasAllFilesAccess = hasAllFilesAccess,
-        onRequestStoragePermissions = onRequestStoragePermissions,
         vfsManager = viewModel.vfsManager,
-        getShortcutRootPath = { key -> viewModel.getShortcutRootPath(key) },
         onConnectAndBrowseNetwork = { viewModel.connectAndBrowseNetwork(it) },
         onResetTabToRoot = { key, conn, subFolder -> viewModel.resetTabToRoot(key, subFolder = subFolder, conn = conn) },
-        onOpenQuickLocalFolder = { viewModel.openQuickLocalFolder(it) },
         storageVolumes = storageVolumes,
         onOpenVolume = { viewModel.openVolume(it) },
         watches = watches,
@@ -510,6 +506,84 @@ private fun ExplorerSearchTools(
     }
 }
 
+/** Ruta actual con segmentos tocables; en redes y relojes, arriba va el nombre del dispositivo. */
+@Composable
+private fun FolderPath(
+    currentPath: String,
+    currentProtocol: StorageProtocol,
+    activeConnection: NetworkConnection?,
+    storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume>,
+    onNavigateToPath: (String) -> Unit
+) {
+    val device = when (currentProtocol) {
+        StorageProtocol.LOCAL -> null
+        StorageProtocol.SMB -> stringResource(R.string.explorer_red_smb, activeConnection?.name ?: activeConnection?.host.orEmpty())
+        StorageProtocol.FTP -> stringResource(R.string.explorer_red_ftp, activeConnection?.name ?: activeConnection?.host.orEmpty())
+        StorageProtocol.WEAR -> stringResource(R.string.explorer_reloj, activeConnection?.name.orEmpty())
+    }
+    val rootLabel = stringResource(R.string.main_view_model_raiz)
+    val internalLabel = stringResource(R.string.explorer_interno)
+    val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes) {
+        parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes)
+    }
+    // La carpeta actual es el último segmento: que quede siempre a la vista
+    val scroll = rememberScrollState()
+    LaunchedEffect(segments, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+
+    Column {
+        if (device != null) {
+            Text(device, color = Violet, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            segments.forEachIndexed { idx, segment ->
+                if (idx > 0) Text(" › ", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                val isLast = idx == segments.lastIndex
+                Text(
+                    text = segment.label,
+                    color = if (isLast) TextPrimary else TextMuted,
+                    fontSize = if (isLast) 16.sp else 13.sp,
+                    fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .then(if (isLast) Modifier else Modifier.clickable { onNavigateToPath(segment.fullPath) })
+                        .padding(horizontal = 3.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Acciones de la carpeta que no hacen falta siempre a la vista. */
+@Composable
+private fun FolderMenu(
+    onNewFolder: () -> Unit,
+    onRefresh: () -> Unit,
+    onHeavyFiles: () -> Unit,
+    onCompareDuplicates: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val actions = listOf(
+        Triple(R.string.explorer_nueva_carpeta, Icons.Default.CreateNewFolder, onNewFolder),
+        Triple(R.string.explorer_actualizar, Icons.Default.Refresh, onRefresh),
+        Triple(R.string.explorer_archivos_pesados_de_esta_carpeta, Icons.Default.Storage, onHeavyFiles),
+        Triple(R.string.explorer_comparar_duplicados_carpeta_b, Icons.AutoMirrored.Filled.CompareArrows, onCompareDuplicates)
+    )
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.explorer_opciones), tint = TextPrimary)
+        }
+        GlassDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            actions.forEach { (label, icon, action) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label), color = TextPrimary) },
+                    leadingIcon = { Icon(icon, contentDescription = null, tint = Violet) },
+                    onClick = { expanded = false; action() }
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExplorerScreenContent(
@@ -534,14 +608,10 @@ fun ExplorerScreenContent(
     selectedPaths: Set<String>,
     savedConnections: List<NetworkConnection>,
     confirmBeforeDelete: Boolean = true,
-    hasAllFilesAccess: Boolean = true,
-    onRequestStoragePermissions: () -> Unit = {},
     modifier: Modifier = Modifier,
     vfsManager: VfsManager? = null,
-    getShortcutRootPath: (String) -> String = { "/" },
     onConnectAndBrowseNetwork: (NetworkConnection) -> Unit = {},
     onResetTabToRoot: (String, NetworkConnection?, String?) -> Unit = { _, _, _ -> },
-    onOpenQuickLocalFolder: (String?) -> Unit = {},
     storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume> = emptyList(),
     onOpenVolume: (com.maez.qubitexplorer.services.ExternalVolume) -> Unit = {},
     watches: List<com.maez.qubitexplorer.services.WatchNode> = emptyList(),
@@ -615,8 +685,9 @@ fun ExplorerScreenContent(
     }
 
     val now = System.currentTimeMillis()
-    val (recentNetConns, olderNetConns) = remember(savedConnections, activeConnection, currentProtocol, now) {
-        savedConnections.partition { conn ->
+    // Solo las conexiones en uso: el resto está en el inicio
+    val recentNetConns = remember(savedConnections, activeConnection, currentProtocol, now) {
+        savedConnections.filter { conn ->
             (activeConnection?.id == conn.id && currentProtocol != StorageProtocol.LOCAL) ||
                 (conn.lastUsedAt > 0L && (now - conn.lastUsedAt) <= ConnectionStorage.TAB_MEMORY_TIMEOUT_MS)
         }
@@ -628,7 +699,9 @@ fun ExplorerScreenContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Accesos rápidos
+        // Sin separación propia: cada bloque la lleva adentro para animarse con ella al aparecer y al cerrarse
+        Column(Modifier.fillMaxWidth()) {
+        // 1. Ubicaciones temporales: resultados, pendrives, relojes y redes en uso
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // Pendrives, discos OTG y SD: algo temporal, así que asoman pegados al borde izquierdo
         // y salen del borde al conectarse (cada partición montada es un chip)
@@ -739,126 +812,142 @@ fun ExplorerScreenContent(
                 renderNetworkChip(conn)
             }
 
-            val localShortcuts = listOf(
-                Triple("LOCAL_ROOT", stringResource(R.string.explorer_interno), null as String?) to (Icons.Default.PhoneAndroid to Aqua),
-                Triple("LOCAL_Download", stringResource(R.string.explorer_descargas), "Download") to (Icons.Default.Download to Violet),
-                Triple("LOCAL_DCIM", stringResource(R.string.explorer_camara), "DCIM/Camera") to (Icons.Default.CameraAlt to Aqua),
-                Triple("LOCAL_Movies", stringResource(R.string.explorer_videos), "Movies") to (Icons.Default.Movie to Violet),
-                Triple("LOCAL_Pictures", stringResource(R.string.explorer_imagenes), "Pictures") to (Icons.Default.Image to Aqua)
-            )
-
-            for ((info, style) in localShortcuts) {
-                val (key, label, subFolder) = info
-                val (icon, accent) = style
-                val rootPath = getShortcutRootPath(key)
-                val isSelected = currentProtocol == StorageProtocol.LOCAL && activeShortcutKey == key
-                val remembered = rememberedTabPaths[key]
-                val isNotAtRoot = if (isSelected) {
-                    currentPath != rootPath
-                } else {
-                    remembered != null && remembered != rootPath
-                }
-                SelectChip(
-                    text = label,
-                    icon = icon,
-                    selected = isSelected,
-                    onClick = { onOpenQuickLocalFolder(subFolder) },
-                    accent = accent,
-                    onClear = if (isNotAtRoot) {
-                        { onResetTabToRoot(key, null, subFolder) }
-                    } else null
-                )
-            }
-
-            for (conn in olderNetConns) {
-                renderNetworkChip(conn)
-            }
         }
         }
-
-        // Sin separación propia: la del portapapeles va dentro del panel para animarse con él al cerrarse
-        Column(Modifier.fillMaxWidth()) {
-        // 2. Tarjeta de Carpeta Actual (Segmentos de ruta)
-        GlassSurface(
-            shape = GlassCardShape,
-            modifier = Modifier.fillMaxWidth()
+        AnimatedVisibility(
+            visible = searchTab != null || storageVolumes.isNotEmpty() || watches.isNotEmpty() || recentNetConns.isNotEmpty(),
+            enter = Motion.panelEnter,
+            exit = Motion.panelExit
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(GlassChipShape)
-                        .background(Violet.copy(alpha = 0.18f))
-                        .clickable { onNavigateUp() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowUpward,
-                        contentDescription = stringResource(R.string.explorer_subir_nivel),
-                        tint = Violet,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    val badge = when (currentProtocol) {
-                        StorageProtocol.LOCAL -> stringResource(R.string.explorer_almacenamiento_local)
-                        StorageProtocol.SMB -> stringResource(R.string.explorer_red_smb, activeConnection?.name ?: activeConnection?.host.orEmpty())
-                        StorageProtocol.FTP -> stringResource(R.string.explorer_red_ftp, activeConnection?.name ?: activeConnection?.host.orEmpty())
-                        StorageProtocol.WEAR -> stringResource(R.string.explorer_reloj, activeConnection?.name.orEmpty())
-                    }
-                    Text(
-                        text = badge,
-                        color = Violet,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+            Spacer(Modifier.height(10.dp))
+        }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val rootLabel = stringResource(R.string.main_view_model_raiz)
-                        val internalLabel = stringResource(R.string.explorer_interno)
-                        val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes) {
-                            parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes)
-                        }
-                        segments.forEachIndexed { idx, segment ->
-                            if (idx > 0) {
-                                Text(" › ", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        // 2. Barra única: volver, ruta (o búsqueda) y el menú con las acciones de la carpeta.
+        // Al seleccionar, la barra de selección entra desde la izquierda y ocupa su lugar
+        val showSearch = isSearchOpen
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            androidx.compose.animation.AnimatedVisibility(visible = !isSelectionMode, enter = Motion.toolsEnter, exit = Motion.toolsExit) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.a11y_back), tint = TextPrimary)
+                    }
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = showSearch,
+                        transitionSpec = { fadeIn(Motion.fade()).togetherWith(fadeOut(Motion.fade())) },
+                        contentAlignment = Alignment.CenterStart,
+                        label = "PathOrSearch",
+                        modifier = Modifier.weight(1f)
+                    ) { searching ->
+                        if (searching) {
+                            GlassSearchField(
+                                value = quickFilter,
+                                onValueChange = onSetQuickFilter,
+                                placeholder = stringResource(R.string.explorer_buscar_aqui_y_en_subcarpetas),
+                                height = 48.dp,
+                                focusRequester = searchFocusRequester,
+                                onClose = onCloseSearch,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            LaunchedEffect(Unit) {
+                                // Al volver a la pestaña de resultados no se abre el teclado
+                                if (quickFilter.isBlank()) searchFocusRequester.requestFocus()
                             }
-                            val isLast = idx == segments.lastIndex
-                            Text(
-                                text = segment.label,
-                                color = if (isLast) TextPrimary else TextMuted,
-                                fontSize = 13.sp,
-                                fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .then(
-                                        if (!isLast) Modifier.clickable { onNavigateToPath(segment.fullPath) }
-                                        else Modifier
-                                    )
-                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                        } else {
+                            FolderPath(currentPath, currentProtocol, activeConnection, storageVolumes, onNavigateToPath)
+                        }
+                    }
+                    AnimatedVisibility(visible = !showSearch, enter = Motion.inlineEnter, exit = Motion.inlineExit) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onOpenSearch) {
+                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.explorer_buscar), tint = TextPrimary)
+                            }
+                            FolderMenu(
+                                onNewFolder = { showNewFolderDialog = true },
+                                onRefresh = onRefreshDirectory,
+                                onHeavyFiles = onSetFolderA,
+                                onCompareDuplicates = onSetFolderB
                             )
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(icon = Icons.Default.Storage, onClick = onSetFolderA, tint = WarningAmber, contentDescription = stringResource(R.string.explorer_archivos_pesados_de_esta_carpeta))
-                    GlassIconButton(icon = Icons.AutoMirrored.Filled.CompareArrows, onClick = onSetFolderB, tint = Aqua, contentDescription = stringResource(R.string.explorer_comparar_dups_b))
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isSelectionMode,
+                enter = Motion.selectionBarEnter,
+                exit = Motion.selectionBarExit,
+                modifier = Modifier.matchParentSize()
+            ) {
+                GlassSurface(
+                    shape = GlassChipShape,
+                    fillColor = PopupSurface,
+                    borderColor = Violet,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            IconButton(onClick = onClearSelection, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.explorer_cancelar_seleccion), tint = TextMuted, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.explorer_sel, selectedPaths.size),
+                                color = Violet,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = {
+                                    if (selectedPaths.size == filteredItems.size) {
+                                        onClearSelection()
+                                    } else {
+                                        onSelectAll(filteredItems)
+                                    }
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.explorer_seleccionar_todo), tint = TextPrimary, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = onCopySelected, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.explorer_copiar), tint = Violet, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = onCutSelected, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.ContentCut, contentDescription = stringResource(R.string.explorer_mover), tint = Aqua, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = onShareSelected, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.explorer_compartir), tint = Violet, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (confirmBeforeDelete) {
+                                        showDeleteSelectedConfirm = true
+                                    } else {
+                                        onDeleteSelected()
+                                    }
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.explorer_eliminar), tint = Danger, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
                 }
             }
         }
-
-
 
         // 4. Portapapeles flotante
         // Se expande con el progreso de la transferencia y se contrae al terminar
@@ -959,194 +1048,6 @@ fun ExplorerScreenContent(
 
         }
 
-        // 5. Barra de herramientas: la lupa se expande empujando los iconos, que se agrupan en un botón
-        val showSearch = isSearchOpen
-        val collapseSearch = onCloseSearch
-        // Al seleccionar, la barra de selección entra desde la izquierda y ocupa el lugar de las herramientas
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
-            androidx.compose.animation.AnimatedVisibility(visible = !isSelectionMode, enter = Motion.toolsEnter, exit = Motion.toolsExit) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    Box(modifier = Modifier.animateContentSize(animationSpec = Motion.elastic())) {
-                        if (showSearch) {
-                            GlassSearchField(
-                                value = quickFilter,
-                                onValueChange = onSetQuickFilter,
-                                placeholder = stringResource(R.string.explorer_buscar_aqui_y_en_subcarpetas),
-                                height = 48.dp,
-                                focusRequester = searchFocusRequester,
-                                onClose = { collapseSearch() },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            LaunchedEffect(Unit) {
-                                // Al volver a la pestaña de resultados no se abre el teclado
-                                if (quickFilter.isBlank()) searchFocusRequester.requestFocus()
-                            }
-                        } else {
-                            GlassIconButton(
-                                icon = Icons.Default.Search,
-                                onClick = onOpenSearch,
-                                tint = Aqua,
-                                contentDescription = stringResource(R.string.explorer_buscar)
-                            )
-                        }
-                    }
-                }
-
-                // Iconos agrupados mientras se busca: tocar el botón los devuelve a su sitio
-                AnimatedVisibility(
-                    visible = showSearch,
-                    enter = Motion.popEnter + Motion.inlineEnter,
-                    exit = Motion.popExit + Motion.inlineExit
-                ) {
-                    GlassIconButton(
-                        icon = Icons.Default.Tune,
-                        onClick = { collapseSearch() },
-                        tint = Violet,
-                        contentDescription = stringResource(R.string.explorer_mostrar_herramientas),
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = !showSearch,
-                    enter = Motion.inlineEnter,
-                    exit = Motion.inlineExit
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box {
-                            GlassIconButton(
-                                icon = Icons.AutoMirrored.Filled.Sort,
-                                onClick = { showSortMenu = true },
-                                tint = Violet,
-                                contentDescription = stringResource(R.string.explorer_ordenar)
-                            )
-                            GlassDropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false }
-                            ) {
-                                SortField.entries.forEach { field ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            val arrow = if (sortField == field) (if (sortAsc) " ↑" else " ↓") else ""
-                                            Text(stringResource(R.string.explorer_ordenar_por_2, stringResource(field.labelRes), arrow), color = TextPrimary, fontSize = 13.sp)
-                                        },
-                                        onClick = {
-                                            val nextAsc = if (sortField == field) !sortAsc else field.defaultAscending
-                                            onSetSorting(field, nextAsc)
-                                            showSortMenu = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        GlassIconButton(
-                            icon = Icons.Default.Refresh,
-                            onClick = onRefreshDirectory,
-                            tint = TextMuted,
-                            contentDescription = stringResource(R.string.explorer_actualizar)
-                        )
-
-                        GlassIconButton(
-                            icon = Icons.Default.CreateNewFolder,
-                            onClick = { showNewFolderDialog = true },
-                            tint = Aqua,
-                            contentDescription = stringResource(R.string.explorer_nueva_carpeta)
-                        )
-
-                        GlassIconButton(
-                            icon = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                            onClick = onToggleGridView,
-                            tint = Violet,
-                            contentDescription = stringResource(R.string.explorer_cambiar_vista)
-                        )
-                    }
-                }
-            }
-            }
-            androidx.compose.animation.AnimatedVisibility(
-                visible = isSelectionMode,
-                enter = Motion.selectionBarEnter,
-                exit = Motion.selectionBarExit,
-                modifier = Modifier.matchParentSize()
-            ) {
-                GlassSurface(
-                    shape = GlassChipShape,
-                    fillColor = PopupSurface,
-                    borderColor = Violet,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            IconButton(onClick = onClearSelection, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.explorer_cancelar_seleccion), tint = TextMuted, modifier = Modifier.size(18.dp))
-                            }
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.explorer_sel, selectedPaths.size),
-                                color = Violet,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = {
-                                    if (selectedPaths.size == filteredItems.size) {
-                                        onClearSelection()
-                                    } else {
-                                        onSelectAll(filteredItems)
-                                    }
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.explorer_seleccionar_todo), tint = TextPrimary, modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(onClick = onCopySelected, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.explorer_copiar), tint = Violet, modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(onClick = onCutSelected, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.ContentCut, contentDescription = stringResource(R.string.explorer_mover), tint = Aqua, modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(onClick = onShareSelected, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.explorer_compartir), tint = Violet, modifier = Modifier.size(18.dp))
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (confirmBeforeDelete) {
-                                        showDeleteSelectedConfirm = true
-                                    } else {
-                                        onDeleteSelected()
-                                    }
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.explorer_eliminar), tint = Danger, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         // Herramientas de búsqueda: se quedan a la vista junto con los resultados
         AnimatedVisibility(visible = showSearch, enter = Motion.panelEnter, exit = Motion.panelExit) {
             ExplorerSearchTools(
@@ -1158,18 +1059,56 @@ fun ExplorerScreenContent(
             )
         }
 
-        Text(
-            text = when {
-                isDeepSearching -> stringResource(R.string.explorer_resultados_buscando, filteredItems.size)
-                deepResults != null && searchFilters.includeSubfolders -> stringResource(R.string.explorer_resultados_incluye_subcarpetas, filteredItems.size)
-                deepResults != null -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
-                quickFilter.isBlank() -> stringResource(R.string.explorer_elementos, filteredItems.size)
-                else -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
-            },
-            color = TextMuted,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = when {
+                    isDeepSearching -> stringResource(R.string.explorer_resultados_buscando, filteredItems.size)
+                    deepResults != null && searchFilters.includeSubfolders -> stringResource(R.string.explorer_resultados_incluye_subcarpetas, filteredItems.size)
+                    deepResults != null -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
+                    quickFilter.isBlank() -> stringResource(R.string.explorer_elementos, filteredItems.size)
+                    else -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
+                },
+                color = TextMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+            )
+            if (!showSearch) {
+                Box {
+                    TextButton(onClick = { showSortMenu = true }) {
+                        Text(
+                            "${stringResource(sortField.labelRes)} ${if (sortAsc) "↑" else "↓"}",
+                            color = Violet,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    GlassDropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
+                        SortField.entries.forEach { field ->
+                            DropdownMenuItem(
+                                text = {
+                                    val arrow = if (sortField == field) (if (sortAsc) " ↑" else " ↓") else ""
+                                    Text(stringResource(R.string.explorer_ordenar_por_2, stringResource(field.labelRes), arrow), color = TextPrimary, fontSize = 13.sp)
+                                },
+                                onClick = {
+                                    onSetSorting(field, if (sortField == field) !sortAsc else field.defaultAscending)
+                                    showSortMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            IconButton(onClick = onToggleGridView) {
+                Icon(
+                    imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                    contentDescription = stringResource(R.string.explorer_cambiar_vista),
+                    tint = Violet,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
 
         if (isLoading && !isShowingResults) {
             Box(

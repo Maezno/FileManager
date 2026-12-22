@@ -64,6 +64,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lan
@@ -1006,7 +1007,7 @@ fun GlassBottomBar(
 ) {
     val items = remember {
         listOf(
-            BottomTabItem(0, R.string.components_explorador, Icons.Default.Folder),
+            BottomTabItem(0, R.string.components_inicio, Icons.Default.Home),
             BottomTabItem(1, R.string.components_pesados, Icons.Default.Storage),
             BottomTabItem(2, R.string.components_red_lan, Icons.Default.Lan),
             BottomTabItem(3, R.string.components_ajustes, Icons.Default.Settings)

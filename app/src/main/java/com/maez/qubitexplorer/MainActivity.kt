@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,11 @@ import com.maez.qubitexplorer.ui.components.GlassAlertDialog
 import com.maez.qubitexplorer.ui.components.GlassSurface
 import com.maez.qubitexplorer.ui.components.IconBadge
 import com.maez.qubitexplorer.ui.components.MediaPreviewDialog
+import com.maez.qubitexplorer.ui.components.MediaViewerScreen
+import com.maez.qubitexplorer.model.HomeSection
 import com.maez.qubitexplorer.ui.screens.ExplorerScreen
+import com.maez.qubitexplorer.ui.screens.GalleryScreen
+import com.maez.qubitexplorer.ui.screens.HomeScreen
 import com.maez.qubitexplorer.ui.screens.NetworkScreen
 import com.maez.qubitexplorer.ui.screens.SettingsScreen
 import com.maez.qubitexplorer.ui.screens.SmartSearchScreen
@@ -166,6 +171,8 @@ class MainActivity : ComponentActivity() {
                 val textEditor by viewModel.textEditor.collectAsState()
                 val archiveState by viewModel.archive.collectAsState()
                 val officeViewer by viewModel.officeViewer.collectAsState()
+                val homeSection by viewModel.homeSection.collectAsState()
+                val viewer by viewModel.viewer.collectAsState()
 
                 BackHandler(enabled = true) {
                     if (selectedTab != 0) {
@@ -180,9 +187,9 @@ class MainActivity : ComponentActivity() {
                 
                     MainScreenContent(
                         selectedTab = selectedTab,
-                        hasAllFilesAccess = hasAllFilesAccess,
-                        onTabSelected = { viewModel.selectTab(it) },
-                        onRequestStoragePermissions = { requestStoragePermissions() }
+                        // El explorador y la galería traen su propia cabecera
+                        showTopBar = selectedTab != 0 || homeSection == HomeSection.HOME,
+                        onTabSelected = { viewModel.selectTab(it) }
                     ) { innerPadding ->
                         Box(
                             modifier = Modifier
@@ -198,11 +205,24 @@ class MainActivity : ComponentActivity() {
                                 label = "TabScreenTransition"
                             ) { targetTab ->
                                 when (targetTab) {
-                                    0 -> ExplorerScreen(
-                                        viewModel = viewModel,
-                                        hasAllFilesAccess = hasAllFilesAccess,
-                                        onRequestStoragePermissions = { requestStoragePermissions() }
-                                    )
+                                    0 -> AnimatedContent(
+                                        targetState = homeSection,
+                                        transitionSpec = {
+                                            val forward = targetState > initialState
+                                            Motion.tabEnter(forward).togetherWith(Motion.tabExit(forward))
+                                        },
+                                        label = "HomeSectionTransition"
+                                    ) { section ->
+                                        when (section) {
+                                            HomeSection.HOME -> HomeScreen(
+                                                viewModel = viewModel,
+                                                hasAllFilesAccess = hasAllFilesAccess,
+                                                onRequestStoragePermissions = { requestStoragePermissions() }
+                                            )
+                                            HomeSection.BROWSE -> ExplorerScreen(viewModel = viewModel)
+                                            HomeSection.GALLERY -> GalleryScreen(viewModel = viewModel)
+                                        }
+                                    }
                                     1 -> SmartSearchScreen(viewModel = viewModel)
                                     2 -> NetworkScreen(viewModel = viewModel)
                                     3 -> SettingsScreen(
@@ -242,6 +262,24 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    // Conserva el último contenido mientras se desvanece al cerrar
+                    var lastViewer by remember { mutableStateOf(viewer) }
+                    if (viewer != null) lastViewer = viewer
+                    AnimatedVisibility(visible = viewer != null, enter = Motion.dialogEnter, exit = Motion.dialogExit) {
+                        lastViewer?.let { state ->
+                            MediaViewerScreen(
+                                state = state,
+                                vfsManager = viewModel.vfsManager,
+                                confirmBeforeDelete = viewModel.confirmBeforeDelete.collectAsState().value,
+                                onShare = { viewModel.shareItem(it) },
+                                onOpenExternal = { viewModel.openInExternalApp(it) },
+                                onShowInFolder = { viewModel.showInFolder(it) },
+                                onDelete = { viewModel.deleteFromViewer(it) },
+                                onClose = { viewModel.closeViewer() }
+                            )
                         }
                     }
 
@@ -419,16 +457,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainScreenContent(
     selectedTab: Int,
-    hasAllFilesAccess: Boolean,
     onTabSelected: (Int) -> Unit,
-    onRequestStoragePermissions: () -> Unit,
+    showTopBar: Boolean = true,
     content: @Composable (PaddingValues) -> Unit
 ) {
     AppBackground(modifier = Modifier) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
+                if (showTopBar) TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     title = {
                         Row(
@@ -456,33 +493,6 @@ fun MainScreenContent(
                                     )
                                 }
                             }
-
-                            val statusColor = if (hasAllFilesAccess) Aqua else WarningAmber
-                            GlassSurface(
-                                shape = RoundedCornerShape(50),
-                                fillColor = statusColor.copy(alpha = 0.12f),
-                                borderColor = statusColor.copy(alpha = 0.4f),
-                                modifier = Modifier.clickable(enabled = !hasAllFilesAccess) { onRequestStoragePermissions() }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(statusColor)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = if (hasAllFilesAccess) stringResource(R.string.main_activity_acceso_total) else stringResource(R.string.main_activity_dar_permiso),
-                                        color = statusColor,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
                         }
                     }
                 )
@@ -505,9 +515,7 @@ fun MainScreenPreview() {
     QubitExplorerTheme {
         MainScreenContent(
             selectedTab = 0,
-            hasAllFilesAccess = true,
             onTabSelected = {},
-            onRequestStoragePermissions = {},
             content = { innerPadding ->
                 Box(
                     modifier = Modifier

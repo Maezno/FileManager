@@ -606,4 +606,38 @@
     <string name="wear_pin_message">Abrí Qubit Explorer en el reloj e ingresá el PIN Wi-Fi que muestra.</string>
     <string name="wear_pin_label">PIN</string>
     <string name="wear_pin_connect">Conectar</string>
+
+    <!-- Inicio, galería y visor -->
+    <string name="a11y_back">Volver</string>
+    <string name="components_inicio">Inicio</string>
+    <string name="home_documentos">Documentos</string>
+    <string name="home_musica">Música</string>
+    <string name="home_capturas">Capturas</string>
+    <string name="home_whatsapp">WhatsApp</string>
+    <string name="home_buscar">Buscar en todo el teléfono</string>
+    <string name="home_carpetas">Carpetas</string>
+    <string name="home_fotos_y_videos">Fotos y videos</string>
+    <string name="home_ver_galeria">Ver galería</string>
+    <string name="home_sin_fotos">Las fotos y videos del teléfono van a aparecer acá.</string>
+    <string name="home_ubicaciones">Almacenamiento y dispositivos</string>
+    <string name="home_recientes">Archivos recientes</string>
+    <string name="home_libres">%1$s libres de %2$s</string>
+    <string name="home_volumen_usb">Unidad USB</string>
+    <string name="home_volumen_sd">Tarjeta SD</string>
+    <string name="home_reloj">Reloj</string>
+    <string name="home_permiso_titulo">Falta el acceso a tus archivos</string>
+    <string name="home_permiso_texto">Sin ese permiso no se pueden mostrar tus carpetas ni tus fotos.</string>
+    <string name="home_portapapeles">Listo para pegar: %1$s. Abrí la carpeta de destino.</string>
+    <string name="gallery_titulo">Galería</string>
+    <string name="gallery_todo">Todo</string>
+    <string name="gallery_fotos">Fotos</string>
+    <string name="gallery_videos">Videos</string>
+    <string name="gallery_albumes">Álbumes</string>
+    <string name="gallery_hoy">Hoy</string>
+    <string name="gallery_ayer">Ayer</string>
+    <string name="gallery_vacia_titulo">Nada por acá</string>
+    <string name="gallery_vacia_texto">No hay fotos ni videos para mostrar.</string>
+    <string name="gallery_reproducir">Reproducir video</string>
+    <string name="viewer_detalles">Detalles</string>
+    <string name="viewer_posicion">%1$d de %2$d</string>
 </resources>

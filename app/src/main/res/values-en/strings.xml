@@ -600,4 +600,38 @@
     <string name="wear_pin_message">Open Qubit Explorer on the watch and enter the Wi-Fi PIN it shows.</string>
     <string name="wear_pin_label">PIN</string>
     <string name="wear_pin_connect">Connect</string>
+
+    <!-- Inicio, galería y visor -->
+    <string name="a11y_back">Back</string>
+    <string name="components_inicio">Home</string>
+    <string name="home_documentos">Documents</string>
+    <string name="home_musica">Music</string>
+    <string name="home_capturas">Screenshots</string>
+    <string name="home_whatsapp">WhatsApp</string>
+    <string name="home_buscar">Search your whole phone</string>
+    <string name="home_carpetas">Folders</string>
+    <string name="home_fotos_y_videos">Photos and videos</string>
+    <string name="home_ver_galeria">Open gallery</string>
+    <string name="home_sin_fotos">Photos and videos on your phone will show up here.</string>
+    <string name="home_ubicaciones">Storage and devices</string>
+    <string name="home_recientes">Recent files</string>
+    <string name="home_libres">%1$s free of %2$s</string>
+    <string name="home_volumen_usb">USB drive</string>
+    <string name="home_volumen_sd">SD card</string>
+    <string name="home_reloj">Watch</string>
+    <string name="home_permiso_titulo">File access is missing</string>
+    <string name="home_permiso_texto">Without it, your folders and photos can’t be shown.</string>
+    <string name="home_portapapeles">Ready to paste: %1$s. Open the destination folder.</string>
+    <string name="gallery_titulo">Gallery</string>
+    <string name="gallery_todo">All</string>
+    <string name="gallery_fotos">Photos</string>
+    <string name="gallery_videos">Videos</string>
+    <string name="gallery_albumes">Albums</string>
+    <string name="gallery_hoy">Today</string>
+    <string name="gallery_ayer">Yesterday</string>
+    <string name="gallery_vacia_titulo">Nothing here</string>
+    <string name="gallery_vacia_texto">There are no photos or videos to show.</string>
+    <string name="gallery_reproducir">Play video</string>
+    <string name="viewer_detalles">Details</string>
+    <string name="viewer_posicion">%1$d of %2$d</string>
 </resources>
