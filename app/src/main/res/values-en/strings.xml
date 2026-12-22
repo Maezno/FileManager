@@ -320,7 +320,10 @@
     <string name="explorer_almacenamiento_local">local storage</string>
     <string name="explorer_red_smb">smb network • %1$s</string>
     <string name="explorer_red_ftp">ftp network • %1$s</string>
-    <string name="explorer_elementos">%1$s items</string>
+    <plurals name="explorer_elementos">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
     <string name="explorer_resultados_buscando">%1$s results · searching...</string>
     <string name="explorer_resultados_incluye_subcarpetas">%1$s results (includes subfolders)</string>
     <string name="explorer_resultados_en_esta_carpeta">%1$s results in this folder</string>

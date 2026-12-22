@@ -92,6 +92,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.maez.qubitexplorer.R
 import androidx.compose.runtime.rememberUpdatedState
@@ -968,7 +969,7 @@ fun ExplorerScreenContent(
                     val summaryLabel = if (shownClipboard.items.size == 1) {
                         shownClipboard.items.first().name
                     } else {
-                        stringResource(R.string.explorer_elementos, shownClipboard.items.size)
+                        pluralStringResource(R.plurals.explorer_elementos, shownClipboard.items.size, shownClipboard.items.size)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(
@@ -1032,7 +1033,7 @@ fun ExplorerScreenContent(
                     isDeepSearching -> stringResource(R.string.explorer_resultados_buscando, filteredItems.size)
                     deepResults != null && searchFilters.includeSubfolders -> stringResource(R.string.explorer_resultados_incluye_subcarpetas, filteredItems.size)
                     deepResults != null -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
-                    quickFilter.isBlank() -> stringResource(R.string.explorer_elementos, filteredItems.size)
+                    quickFilter.isBlank() -> pluralStringResource(R.plurals.explorer_elementos, filteredItems.size, filteredItems.size)
                     else -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
                 },
                 color = TextMuted,
@@ -1581,7 +1582,7 @@ fun ExplorerScreenContent(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${stringResource(job.type.labelRes)}: ${job.currentFileName.ifBlank { stringResource(R.string.explorer_elementos, job.totalFiles) }}",
+                                            text = "${stringResource(job.type.labelRes)}: ${job.currentFileName.ifBlank { pluralStringResource(R.plurals.explorer_elementos, job.totalFiles, job.totalFiles) }}",
                                             color = TextPrimary,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,

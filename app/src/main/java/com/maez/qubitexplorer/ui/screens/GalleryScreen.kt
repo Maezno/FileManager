@@ -70,6 +70,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +86,7 @@ import com.maez.qubitexplorer.model.toSections
 import com.maez.qubitexplorer.ui.components.DragSelection
 import com.maez.qubitexplorer.ui.components.EmptyState
 import com.maez.qubitexplorer.ui.components.GalleryThumbnail
+import com.maez.qubitexplorer.ui.components.folderLabel
 import com.maez.qubitexplorer.ui.components.GlassAlertDialog
 import com.maez.qubitexplorer.ui.components.SegmentedTabs
 import com.maez.qubitexplorer.ui.components.dragToSelect
@@ -175,6 +177,7 @@ fun GalleryScreenContent(
     }
     val albums = remember(media) { media.toAlbums() }
     val showAlbums = albumPath == null && tab == TAB_ALBUMS
+    val itemCount = if (showAlbums) albums.size else shown.size
 
     Column(Modifier.fillMaxSize()) {
         if (selectedPaths.isNotEmpty()) {
@@ -193,7 +196,7 @@ fun GalleryScreenContent(
                 }
                 Column {
                     Text(
-                        albumPath?.substringAfterLast('/') ?: stringResource(R.string.gallery_titulo),
+                        albumPath?.let { folderLabel(it) } ?: stringResource(R.string.gallery_titulo),
                         color = TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -201,7 +204,7 @@ fun GalleryScreenContent(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        stringResource(R.string.explorer_elementos, if (showAlbums) albums.size else shown.size),
+                        pluralStringResource(R.plurals.explorer_elementos, itemCount, itemCount),
                         color = TextMuted,
                         fontSize = 12.sp
                     )
@@ -307,7 +310,7 @@ private fun AlbumsGrid(albums: List<GalleryAlbum>, state: LazyGridState, onOpen:
             Column(Modifier.clip(GlassCardShape).clickable { onOpen(album) }) {
                 GalleryThumbnail(album.cover, 512, Modifier.fillMaxWidth().aspectRatio(1f).clip(GlassCardShape), showDuration = false)
                 Spacer(Modifier.height(8.dp))
-                Text(album.name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(folderLabel(album.path), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${album.count}", color = TextMuted, fontSize = 12.sp)
             }
         }

@@ -1,5 +1,6 @@
 package com.maez.qubitexplorer.ui.components
 
+import android.os.Environment
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -24,13 +25,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maez.qubitexplorer.R
 import com.maez.qubitexplorer.model.GalleryMedia
 import com.maez.qubitexplorer.model.formatDuration
 import com.maez.qubitexplorer.services.GalleryThumbnails
 import com.maez.qubitexplorer.ui.theme.BgElevated
+
+/** Nombre de una carpeta para mostrar: la raíz del almacenamiento interno se llama "0" en disco. */
+@Composable
+fun folderLabel(path: String): String =
+    if (path == Environment.getExternalStorageDirectory().absolutePath) stringResource(R.string.explorer_interno)
+    else path.substringAfterLast('/')
 
 /** Foto o video a sangre; los videos llevan su duración en la esquina. */
 @Composable

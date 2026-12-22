@@ -326,7 +326,10 @@
     <string name="explorer_almacenamiento_local">almacenamiento local</string>
     <string name="explorer_red_smb">red smb • %1$s</string>
     <string name="explorer_red_ftp">red ftp • %1$s</string>
-    <string name="explorer_elementos">%1$s elementos</string>
+    <plurals name="explorer_elementos">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
     <string name="explorer_resultados_buscando">%1$s resultados · buscando...</string>
     <string name="explorer_resultados_incluye_subcarpetas">%1$s resultados (incluye subcarpetas)</string>
     <string name="explorer_resultados_en_esta_carpeta">%1$s resultados en esta carpeta</string>

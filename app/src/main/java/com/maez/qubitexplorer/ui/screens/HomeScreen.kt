@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +68,7 @@ import com.maez.qubitexplorer.services.ExternalVolume
 import com.maez.qubitexplorer.services.WatchNode
 import com.maez.qubitexplorer.ui.components.FileThumbnailBox
 import com.maez.qubitexplorer.ui.components.GalleryThumbnail
+import com.maez.qubitexplorer.ui.components.folderLabel
 import com.maez.qubitexplorer.ui.components.GlassSurface
 import com.maez.qubitexplorer.ui.components.IconBubble
 import com.maez.qubitexplorer.ui.components.PrimaryButton
@@ -407,7 +409,7 @@ private fun RecentFileRow(file: VfsItem, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(file.name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${file.sizeFormatted} · ${file.parentPath.substringAfterLast('/')}",
+                "${file.sizeFormatted} · ${folderLabel(file.parentPath)}",
                 color = TextMuted,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -441,7 +443,7 @@ private fun PermissionCard(onRequest: () -> Unit) {
 
 @Composable
 private fun ClipboardCard(clipboard: ClipboardState, onClear: () -> Unit) {
-    val summary = clipboard.items.singleOrNull()?.name ?: stringResource(R.string.explorer_elementos, clipboard.items.size)
+    val summary = clipboard.items.singleOrNull()?.name ?: pluralStringResource(R.plurals.explorer_elementos, clipboard.items.size, clipboard.items.size)
     GlassSurface(shape = GlassChipShape, borderColor = Aqua, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.ContentPaste, contentDescription = null, tint = Aqua, modifier = Modifier.size(18.dp))
