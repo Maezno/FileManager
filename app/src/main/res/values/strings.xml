@@ -324,8 +324,6 @@
     <string name="explorer_videos">Videos</string>
     <string name="explorer_imagenes">Imágenes</string>
     <string name="explorer_almacenamiento_local">almacenamiento local</string>
-    <string name="explorer_red_smb">red smb • %1$s</string>
-    <string name="explorer_red_ftp">red ftp • %1$s</string>
     <plurals name="explorer_elementos">
         <item quantity="one">%1$d elemento</item>
         <item quantity="other">%1$d elementos</item>
@@ -599,7 +597,6 @@
     <string name="device_edited">[Editado] %1$s</string>
     <string name="vfs_manager_reloj_no_disponible">No se pudo conectar con el reloj. Revisá que esté cerca y con Qubit Explorer instalado.</string>
     <string name="vfs_manager_reloj_sin_permiso">El reloj no tiene acceso a esta carpeta. Abrí Qubit Explorer en el reloj y dale acceso a todos los archivos.</string>
-    <string name="explorer_reloj">reloj • %1$s</string>
     <string name="wear_recibido_canal">Archivos del reloj</string>
     <string name="wear_recibido_titulo">Recibido del reloj</string>
     <string name="wear_recibido_texto">%1$s se guardó en Descargas/Qubit Explorer</string>

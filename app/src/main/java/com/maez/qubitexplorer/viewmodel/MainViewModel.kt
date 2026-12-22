@@ -38,6 +38,7 @@ import com.maez.qubitexplorer.model.FolderShortcut
 import com.maez.qubitexplorer.model.GalleryMedia
 import com.maez.qubitexplorer.model.HomeSection
 import com.maez.qubitexplorer.model.ViewerState
+import com.maez.qubitexplorer.model.shortcutKey
 import com.maez.qubitexplorer.services.ConnectionStorage
 import com.maez.qubitexplorer.services.MediaLibrary
 import com.maez.qubitexplorer.services.SmartSearchEngine
@@ -761,16 +762,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    /** Abre la carpeta de un acceso directo, siempre desde su raíz; null es el almacenamiento interno. */
-    fun openQuickLocalFolder(subFolder: String?) {
-        val shortcutKey = when (subFolder) {
-            null -> "LOCAL_ROOT"
-            "DCIM/Camera" -> "LOCAL_DCIM"
-            else -> "LOCAL_$subFolder"
-        }
-        val rootDir = File(getShortcutRootPath(shortcutKey))
+    /**
+     * Abre la carpeta de un acceso directo; null es el almacenamiento interno. Con [resume] vuelve a la última
+     * subcarpeta visitada, para ir y venir entre dos lugares mientras se copia.
+     */
+    fun openQuickLocalFolder(subFolder: String?, resume: Boolean = false) {
+        val key = shortcutKey(subFolder)
+        val rootDir = File(getShortcutRootPath(key))
         if (!rootDir.exists()) rootDir.mkdirs()
-        loadDirectory(rootDir.absolutePath, StorageProtocol.LOCAL, null, shortcutKey = shortcutKey)
+        val rootPath = rootDir.absolutePath
+        val target = if (resume) {
+            connectionStorage.getTabLastPath(key, rootPath).takeIf { File(it).isDirectory } ?: rootPath
+        } else rootPath
+        loadDirectory(target, StorageProtocol.LOCAL, null, shortcutKey = key)
     }
 
     fun connectAndBrowseNetwork(conn: NetworkConnection, forceRoot: Boolean = false) {

@@ -29,7 +29,16 @@ enum class ShortcutKind(
     )
 }
 
-data class FolderShortcut(val kind: ShortcutKind, val subFolder: String, val itemCount: Int)
+data class FolderShortcut(val kind: ShortcutKind, val subFolder: String, val itemCount: Int) {
+    val key: String get() = shortcutKey(subFolder)
+}
+
+/** Clave con la que cada carpeta principal recuerda dónde quedó; null es el almacenamiento interno. */
+fun shortcutKey(subFolder: String?): String = when (subFolder) {
+    null -> "LOCAL_ROOT"
+    "DCIM/Camera" -> "LOCAL_DCIM"
+    else -> "LOCAL_$subFolder"
+}
 
 /** Foto o video de la galería. [takenAt] es la fecha de captura en milisegundos. */
 data class GalleryMedia(

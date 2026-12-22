@@ -47,4 +47,11 @@ class HomeModelsTest {
         assertEquals("12:05", formatDuration(725_000))
         assertEquals("1:01:01", formatDuration(3_661_000))
     }
+
+    @Test
+    fun cadaAccesoDirectoTieneSuClave() {
+        assertEquals("LOCAL_ROOT", shortcutKey(null))
+        assertEquals("LOCAL_DCIM", shortcutKey("DCIM/Camera"))
+        assertEquals("LOCAL_Download", FolderShortcut(ShortcutKind.DOWNLOADS, "Download", 0).key)
+    }
 }

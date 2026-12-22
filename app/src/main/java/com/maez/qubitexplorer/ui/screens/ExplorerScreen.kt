@@ -38,6 +38,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +63,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
@@ -100,6 +103,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,6 +115,8 @@ import com.maez.qubitexplorer.model.ConflictResolution
 import com.maez.qubitexplorer.model.ExplorerSearchFilters
 import com.maez.qubitexplorer.model.ExplorerSearchTab
 import com.maez.qubitexplorer.model.FileCategory
+import com.maez.qubitexplorer.model.FolderShortcut
+import com.maez.qubitexplorer.model.shortcutKey
 import com.maez.qubitexplorer.model.NetworkConnection
 import com.maez.qubitexplorer.model.SortField
 import com.maez.qubitexplorer.model.StorageProtocol
@@ -222,6 +228,7 @@ fun ExplorerScreen(
     val confirmBeforeDelete by viewModel.confirmBeforeDelete.collectAsState()
     val storageVolumes by viewModel.storageVolumes.collectAsState()
     val watches by viewModel.watches.collectAsState()
+    val folderShortcuts by viewModel.folderShortcuts.collectAsState()
     LaunchedEffect(Unit) { viewModel.refreshWatches() }
 
     // PIN del enlace por Wi-Fi con el reloj
@@ -284,6 +291,9 @@ fun ExplorerScreen(
         onResetTabToRoot = { key, conn, subFolder -> viewModel.resetTabToRoot(key, subFolder = subFolder, conn = conn) },
         storageVolumes = storageVolumes,
         onOpenVolume = { viewModel.openVolume(it) },
+        folderShortcuts = folderShortcuts,
+        getShortcutRootPath = { viewModel.getShortcutRootPath(it) },
+        onOpenQuickLocalFolder = { viewModel.openQuickLocalFolder(it, resume = true) },
         watches = watches,
         onOpenWatch = { viewModel.openWatch(it) },
         onNavigateUp = { viewModel.navigateUp() },
@@ -474,7 +484,16 @@ private fun ExplorerSearchTools(
     }
 }
 
-/** Ruta actual con segmentos tocables; en redes y relojes, arriba va el nombre del dispositivo. */
+/** Desplaza la fila de accesos hasta el que está abierto, p. ej. al llegar desde el inicio. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.keepInView(selected: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) { if (selected) requester.bringIntoView() }
+    return bringIntoViewRequester(requester)
+}
+
+/** Ruta actual con segmentos tocables; la raíz de una red o un reloj lleva el nombre del dispositivo. */
 @Composable
 private fun FolderPath(
     currentPath: String,
@@ -483,13 +502,7 @@ private fun FolderPath(
     storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume>,
     onNavigateToPath: (String) -> Unit
 ) {
-    val device = when (currentProtocol) {
-        StorageProtocol.LOCAL -> null
-        StorageProtocol.SMB -> stringResource(R.string.explorer_red_smb, activeConnection?.name ?: activeConnection?.host.orEmpty())
-        StorageProtocol.FTP -> stringResource(R.string.explorer_red_ftp, activeConnection?.name ?: activeConnection?.host.orEmpty())
-        StorageProtocol.WEAR -> stringResource(R.string.explorer_reloj, activeConnection?.name.orEmpty())
-    }
-    val rootLabel = stringResource(R.string.main_view_model_raiz)
+    val rootLabel = activeConnection?.name?.ifBlank { null } ?: stringResource(R.string.main_view_model_raiz)
     val internalLabel = stringResource(R.string.explorer_interno)
     val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes) {
         parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes)
@@ -498,25 +511,20 @@ private fun FolderPath(
     val scroll = rememberScrollState()
     LaunchedEffect(segments, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
 
-    Column {
-        if (device != null) {
-            Text(device, color = Violet, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
-            segments.forEachIndexed { idx, segment ->
-                if (idx > 0) Text(" › ", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                val isLast = idx == segments.lastIndex
-                Text(
-                    text = segment.label,
-                    color = if (isLast) TextPrimary else TextMuted,
-                    fontSize = if (isLast) 16.sp else 13.sp,
-                    fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .then(if (isLast) Modifier else Modifier.clickable { onNavigateToPath(segment.fullPath) })
-                        .padding(horizontal = 3.dp, vertical = 4.dp)
-                )
-            }
+    Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+        segments.forEachIndexed { idx, segment ->
+            if (idx > 0) Text(" › ", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            val isLast = idx == segments.lastIndex
+            Text(
+                text = segment.label,
+                color = if (isLast) TextPrimary else TextMuted,
+                fontSize = if (isLast) 16.sp else 13.sp,
+                fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .then(if (isLast) Modifier else Modifier.clickable { onNavigateToPath(segment.fullPath) })
+                    .padding(horizontal = 3.dp, vertical = 4.dp)
+            )
         }
     }
 }
@@ -582,6 +590,9 @@ fun ExplorerScreenContent(
     onResetTabToRoot: (String, NetworkConnection?, String?) -> Unit = { _, _, _ -> },
     storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume> = emptyList(),
     onOpenVolume: (com.maez.qubitexplorer.services.ExternalVolume) -> Unit = {},
+    folderShortcuts: List<FolderShortcut> = emptyList(),
+    getShortcutRootPath: (String) -> String = { "/" },
+    onOpenQuickLocalFolder: (String?) -> Unit = {},
     watches: List<com.maez.qubitexplorer.services.WatchNode> = emptyList(),
     onOpenWatch: (com.maez.qubitexplorer.services.WatchNode) -> Unit = {},
     onNavigateUp: () -> Unit = {},
@@ -654,9 +665,9 @@ fun ExplorerScreenContent(
     }
 
     val now = System.currentTimeMillis()
-    // Solo las conexiones en uso: el resto está en el inicio
-    val recentNetConns = remember(savedConnections, activeConnection, currentProtocol, now) {
-        savedConnections.filter { conn ->
+    // Las redes en uso van primero y el resto al final, después de las carpetas
+    val (recentNetConns, olderNetConns) = remember(savedConnections, activeConnection, currentProtocol, now) {
+        savedConnections.partition { conn ->
             (activeConnection?.id == conn.id && currentProtocol != StorageProtocol.LOCAL) ||
                 (conn.lastUsedAt > 0L && (now - conn.lastUsedAt) <= ConnectionStorage.TAB_MEMORY_TIMEOUT_MS)
         }
@@ -670,8 +681,8 @@ fun ExplorerScreenContent(
     ) {
         // Sin separación propia: cada bloque la lleva adentro para animarse con ella al aparecer y al cerrarse
         Column(Modifier.fillMaxWidth()) {
-        // 1. Ubicaciones temporales: resultados, pendrives, relojes y redes en uso
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // 1. Accesos directos: para copiar de un lugar a otro sin pasar por el inicio
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         // Pendrives, discos OTG y SD: algo temporal, así que asoman pegados al borde izquierdo
         // y salen del borde al conectarse (cada partición montada es un chip)
         var shownVolumes by remember { mutableStateOf(storageVolumes) }
@@ -770,6 +781,7 @@ fun ExplorerScreenContent(
                     icon = Icons.Default.Lan,
                     selected = isSelected,
                     onClick = { onConnectAndBrowseNetwork(conn) },
+                    modifier = Modifier.keepInView(isSelected),
                     accent = Violet,
                     onClear = if (isNotAtRoot) {
                         { onResetTabToRoot(key, conn, null) }
@@ -777,18 +789,36 @@ fun ExplorerScreenContent(
                 )
             }
 
+            @Composable
+            fun renderFolderChip(label: String, icon: ImageVector, subFolder: String?) {
+                val key = shortcutKey(subFolder)
+                val rootPath = getShortcutRootPath(key)
+                val isSelected = currentProtocol == StorageProtocol.LOCAL && activeShortcutKey == key
+                val shownPath = if (isSelected) currentPath else rememberedTabPaths[key]
+                SelectChip(
+                    text = label,
+                    icon = icon,
+                    selected = isSelected,
+                    onClick = { onOpenQuickLocalFolder(subFolder) },
+                    modifier = Modifier.keepInView(isSelected),
+                    accent = Aqua,
+                    onClear = if (shownPath != null && shownPath != rootPath) {
+                        { onResetTabToRoot(key, null, subFolder) }
+                    } else null
+                )
+            }
+
             for (conn in recentNetConns) {
                 renderNetworkChip(conn)
             }
-
+            renderFolderChip(stringResource(R.string.explorer_interno), Icons.Default.PhoneAndroid, null)
+            for (shortcut in folderShortcuts) {
+                renderFolderChip(stringResource(shortcut.kind.labelRes), shortcut.kind.style().first, shortcut.subFolder)
+            }
+            for (conn in olderNetConns) {
+                renderNetworkChip(conn)
+            }
         }
-        }
-        AnimatedVisibility(
-            visible = searchTab != null || storageVolumes.isNotEmpty() || watches.isNotEmpty() || recentNetConns.isNotEmpty(),
-            enter = Motion.panelEnter,
-            exit = Motion.panelExit
-        ) {
-            Spacer(Modifier.height(10.dp))
         }
 
         // 2. Barra única: volver, ruta (o búsqueda) y el menú con las acciones de la carpeta.

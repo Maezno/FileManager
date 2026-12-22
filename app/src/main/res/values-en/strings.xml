@@ -318,8 +318,6 @@
     <string name="explorer_videos">Videos</string>
     <string name="explorer_imagenes">Images</string>
     <string name="explorer_almacenamiento_local">local storage</string>
-    <string name="explorer_red_smb">smb network • %1$s</string>
-    <string name="explorer_red_ftp">ftp network • %1$s</string>
     <plurals name="explorer_elementos">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
@@ -593,7 +591,6 @@
     <string name="device_edited">[Edited] %1$s</string>
     <string name="vfs_manager_reloj_no_disponible">Couldn\'t reach the watch. Make sure it\'s nearby and has Qubit Explorer installed.</string>
     <string name="vfs_manager_reloj_sin_permiso">The watch can\'t access this folder. Open Qubit Explorer on the watch and allow access to all files.</string>
-    <string name="explorer_reloj">watch • %1$s</string>
     <string name="wear_recibido_canal">Files from the watch</string>
     <string name="wear_recibido_titulo">Received from the watch</string>
     <string name="wear_recibido_texto">%1$s was saved to Downloads/Qubit Explorer</string>

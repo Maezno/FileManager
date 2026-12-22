@@ -260,7 +260,7 @@ private fun SearchPill(onClick: () -> Unit) {
     }
 }
 
-private fun ShortcutKind.style(): Pair<ImageVector, Color> = when (this) {
+internal fun ShortcutKind.style(): Pair<ImageVector, Color> = when (this) {
     ShortcutKind.DOWNLOADS -> Icons.Default.Download to Color(0xFF3B82F6)
     ShortcutKind.CAMERA -> Icons.Default.CameraAlt to Color(0xFFE0457B)
     ShortcutKind.PICTURES -> Icons.Default.Image to Color(0xFF2FA866)
