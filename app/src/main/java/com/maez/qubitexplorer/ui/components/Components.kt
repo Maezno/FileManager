@@ -64,6 +64,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lan
@@ -1006,7 +1007,7 @@ fun GlassBottomBar(
 ) {
     val items = remember {
         listOf(
-            BottomTabItem(0, R.string.components_explorador, Icons.Default.Folder),
+            BottomTabItem(0, R.string.components_inicio, Icons.Default.Home),
             BottomTabItem(1, R.string.components_pesados, Icons.Default.Storage),
             BottomTabItem(2, R.string.components_red_lan, Icons.Default.Lan),
             BottomTabItem(3, R.string.components_ajustes, Icons.Default.Settings)
@@ -1223,8 +1224,10 @@ fun Modifier.dragToSelect(
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val endedEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 while (true) {
-                    val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                        .firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                    // Con un segundo dedo es un pellizco, no una pulsación larga
+                    if (changes.count { it.pressed } > 1) return@withTimeoutOrNull true
+                    val change = changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
                     if (!change.pressed) return@withTimeoutOrNull true
                     if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                         return@withTimeoutOrNull true

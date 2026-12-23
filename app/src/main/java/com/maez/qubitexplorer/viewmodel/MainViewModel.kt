@@ -34,7 +34,13 @@ import com.maez.qubitexplorer.model.TransferStatus
 import com.maez.qubitexplorer.model.TransferType
 import com.maez.qubitexplorer.model.VfsItem
 import com.maez.qubitexplorer.model.formatBytes
+import com.maez.qubitexplorer.model.FolderShortcut
+import com.maez.qubitexplorer.model.GalleryMedia
+import com.maez.qubitexplorer.model.HomeSection
+import com.maez.qubitexplorer.model.ViewerState
+import com.maez.qubitexplorer.model.shortcutKey
 import com.maez.qubitexplorer.services.ConnectionStorage
+import com.maez.qubitexplorer.services.MediaLibrary
 import com.maez.qubitexplorer.services.SmartSearchEngine
 import com.maez.qubitexplorer.services.TransferManager
 import com.maez.qubitexplorer.services.TransferService
@@ -68,7 +74,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val searchEngine = SmartSearchEngine(application.applicationContext, vfsManager)
     private val connectionStorage = ConnectionStorage(application.applicationContext)
 
-    // Navegación principal (0 = Explorador, 1 = Buscador Inteligente, 2 = Red SMB/FTP)
+    // Dentro de la primera pestaña: el inicio, el explorador de carpetas o la galería
+    private val _homeSection = MutableStateFlow(HomeSection.HOME)
+    val homeSection: StateFlow<HomeSection> = _homeSection.asStateFlow()
+
+    // Navegación principal (0 = Inicio, 1 = Buscador Inteligente, 2 = Red SMB/FTP)
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab: StateFlow<Int> = _selectedTab.asStateFlow()
 
@@ -218,8 +228,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _rememberedTabPaths = MutableStateFlow<Map<String, String>>(emptyMap())
     val rememberedTabPaths: StateFlow<Map<String, String>> = _rememberedTabPaths.asStateFlow()
 
-    private val pathHistory = ArrayDeque<Triple<String, StorageProtocol, NetworkConnection?>>()
-
     // ─────────────────────────────────────────────────────────────────────────────
     // ESTADO DEL BUSCADOR INTELIGENTE (HERENCIA EVOLUTIVA DE MEDIARECOVERY)
     // ─────────────────────────────────────────────────────────────────────────────
@@ -354,7 +362,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         updateRemoteCacheSize()
         calculateLocalStorageStats()
         val initialLocal = connectionStorage.getTabLastPath("LOCAL_ROOT", defaultLocalRoot)
-        loadDirectory(initialLocal, StorageProtocol.LOCAL, null, pushHistory = false, shortcutKey = "LOCAL_ROOT")
+        loadDirectory(initialLocal, StorageProtocol.LOCAL, null, shortcutKey = "LOCAL_ROOT", show = false)
 
         TransferManager.onTransferFinished = { job, success ->
             viewModelScope.launch {
@@ -378,7 +386,106 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(index: Int) {
+        // Tocar "Inicio" estando ya en su pestaña vuelve al inicio desde cualquier carpeta
+        if (index == 0 && _selectedTab.value == 0) goHome()
         _selectedTab.value = index
+    }
+
+    // ── Inicio: accesos directos, recientes y galería ──
+    private val mediaLibrary = MediaLibrary(application.applicationContext)
+
+    private val _folderShortcuts = MutableStateFlow<List<FolderShortcut>>(emptyList())
+    val folderShortcuts: StateFlow<List<FolderShortcut>> = _folderShortcuts.asStateFlow()
+
+    private val _recentFiles = MutableStateFlow<List<VfsItem>>(emptyList())
+    val recentFiles: StateFlow<List<VfsItem>> = _recentFiles.asStateFlow()
+
+    private val _galleryMedia = MutableStateFlow<List<GalleryMedia>>(emptyList())
+    val galleryMedia: StateFlow<List<GalleryMedia>> = _galleryMedia.asStateFlow()
+
+    private val _isGalleryLoading = MutableStateFlow(true)
+    val isGalleryLoading: StateFlow<Boolean> = _isGalleryLoading.asStateFlow()
+
+    /** Carpeta del álbum abierto en la galería, o null si se ven todas las fotos. */
+    private val _galleryAlbum = MutableStateFlow<String?>(null)
+    val galleryAlbum: StateFlow<String?> = _galleryAlbum.asStateFlow()
+
+    // Visor a pantalla completa: la lista por la que se desliza y el archivo por el que empieza
+    private val _viewer = MutableStateFlow<ViewerState?>(null)
+    val viewer: StateFlow<ViewerState?> = _viewer.asStateFlow()
+
+    private var homeRefreshJob: Job? = null
+
+    /** Vuelve a leer accesos, recientes y galería. Agrupa los avisos seguidos de MediaStore en una sola lectura. */
+    fun refreshHome(debounceMs: Long = 0L) {
+        homeRefreshJob?.cancel()
+        homeRefreshJob = viewModelScope.launch {
+            delay(debounceMs)
+            calculateLocalStorageStats()
+            _folderShortcuts.value = mediaLibrary.folderShortcuts(defaultLocalRoot)
+            _recentFiles.value = mediaLibrary.recentFiles()
+            _galleryMedia.value = mediaLibrary.gallery()
+            _isGalleryLoading.value = false
+        }
+    }
+
+    private val mediaObserver = object : android.database.ContentObserver(null) {
+        override fun onChange(selfChange: Boolean) {
+            viewModelScope.launch { refreshHome(debounceMs = 1_000L) }
+        }
+    }
+
+    fun goHome() {
+        if (_isSearchOpen.value) closeSearch()
+        _selectedPaths.value = emptySet()
+        _homeSection.value = HomeSection.HOME
+    }
+
+    fun openGallery() {
+        _selectedPaths.value = emptySet()
+        _galleryAlbum.value = null
+        _homeSection.value = HomeSection.GALLERY
+    }
+
+    fun openGalleryAlbum(path: String) {
+        _galleryAlbum.value = path
+    }
+
+    /** Busca en todo el almacenamiento interno desde el inicio. */
+    fun searchFromHome() {
+        loadDirectory(defaultLocalRoot, StorageProtocol.LOCAL, null, shortcutKey = "LOCAL_ROOT")
+        openSearch()
+    }
+
+    /** Selecciona o deselecciona juntos varios archivos (los de un día de la galería). */
+    fun toggleGroupSelection(items: List<VfsItem>) {
+        val paths = items.map { it.path }.toSet()
+        val current = _selectedPaths.value
+        _selectedPaths.value = if (current.containsAll(paths)) current - paths else current + paths
+    }
+
+    fun openViewer(items: List<VfsItem>, start: VfsItem) {
+        _viewer.value = ViewerState(items.ifEmpty { listOf(start) }, start.path)
+    }
+
+    fun closeViewer() {
+        _viewer.value = null
+    }
+
+    fun deleteFromViewer(item: VfsItem) {
+        deleteItem(item) {
+            val state = _viewer.value ?: return@deleteItem
+            val index = state.items.indexOfFirst { it.path == item.path }
+            val remaining = state.items.filterNot { it.path == item.path }
+            _viewer.value = remaining.getOrNull(index.coerceIn(0, maxOf(0, remaining.lastIndex)))
+                ?.let { ViewerState(remaining, it.path) }
+        }
+    }
+
+    /** Muestra un archivo dentro de su carpeta. */
+    fun showInFolder(item: VfsItem) {
+        _viewer.value = null
+        openExternalLocation(item.parentPath, revealPath = item.path)
     }
 
     // ── Volúmenes extraíbles (SD, pendrives, discos OTG) ──
@@ -399,13 +506,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val volumes = runCatching { com.maez.qubitexplorer.services.ExternalVolumes.list(getApplication()) }
             .getOrDefault(emptyList())
         _storageVolumes.value = volumes
-        // Si se desconectó el volumen que estábamos viendo, volver al almacenamiento interno
+        // Si se desconectó el volumen que estábamos viendo, volver al inicio
         val current = _currentPath.value
         val key = _activeShortcutKey.value
         if (_currentProtocol.value == StorageProtocol.LOCAL && key.startsWith("VOL_") &&
             volumes.none { it.key == key && current.startsWith(it.path) }
         ) {
-            loadDirectory(defaultLocalRoot, StorageProtocol.LOCAL, null, pushHistory = false, shortcutKey = "LOCAL_ROOT")
+            leaveDisconnectedLocation()
         }
     }
 
@@ -420,6 +527,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshStorageVolumes()
+        refreshHome()
+        TransferManager.onLocalFilesWritten = { files -> viewModelScope.launch { mediaLibrary.index(files) } }
+        getApplication<Application>().contentResolver.registerContentObserver(
+            android.provider.MediaStore.Files.getContentUri("external"), true, mediaObserver
+        )
         val volumeFilter = android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_MEDIA_MOUNTED)
             addAction(android.content.Intent.ACTION_MEDIA_UNMOUNTED)
@@ -451,10 +563,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val list = com.maez.qubitexplorer.services.WearLink.watches()
             _watches.value = list
-            // Si se desconectó el reloj que estábamos viendo, volver al almacenamiento interno
+            // Si se desconectó el reloj que estábamos viendo, volver al inicio
             val conn = _activeConnection.value
             if (_currentProtocol.value == StorageProtocol.WEAR && conn != null && list.none { it.id == conn.host }) {
-                loadDirectory(defaultLocalRoot, StorageProtocol.LOCAL, null, pushHistory = false, shortcutKey = "LOCAL_ROOT")
+                leaveDisconnectedLocation()
             }
         }
     }
@@ -492,11 +604,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         return when (shortcutKey) {
             "LOCAL_ROOT" -> defaultLocalRoot
-            "LOCAL_Download" -> File(defaultLocalRoot, "Download").absolutePath
             "LOCAL_DCIM" -> File(defaultLocalRoot, "DCIM/Camera").absolutePath
-            "LOCAL_Movies" -> File(defaultLocalRoot, "Movies").absolutePath
-            "LOCAL_Pictures" -> File(defaultLocalRoot, "Pictures").absolutePath
-            else -> defaultLocalRoot
+            else -> if (shortcutKey.startsWith("LOCAL_")) {
+                File(defaultLocalRoot, shortcutKey.removePrefix("LOCAL_")).absolutePath
+            } else defaultLocalRoot
         }
     }
 
@@ -531,12 +642,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         path: String,
         protocol: StorageProtocol = _currentProtocol.value,
         connection: NetworkConnection? = _activeConnection.value,
-        pushHistory: Boolean = true,
-        shortcutKey: String? = null
+        shortcutKey: String? = null,
+        show: Boolean = true
     ) {
-        if (pushHistory && (_currentPath.value != path || _currentProtocol.value != protocol)) {
-            pathHistory.addLast(Triple(_currentPath.value, _currentProtocol.value, _activeConnection.value))
-        }
+        if (show) _homeSection.value = HomeSection.BROWSE
         val resolvedShortcut = when {
             shortcutKey != null -> shortcutKey
             protocol == StorageProtocol.WEAR && connection != null -> "WEAR_${connection.host}"
@@ -605,9 +714,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _rememberedTabPaths.value = connectionStorage.loadAllValidTabPaths()
         deepIndexKey = null
         if (shownSearchTab.value != null) runSearch(debounce = false)
-        loadDirectory(_currentPath.value, _currentProtocol.value, _activeConnection.value, pushHistory = false)
+        loadDirectory(_currentPath.value, _currentProtocol.value, _activeConnection.value, show = false)
+        refreshHome()
     }
 
+    private fun leaveDisconnectedLocation() {
+        if (_homeSection.value == HomeSection.BROWSE) _homeSection.value = HomeSection.HOME
+        loadDirectory(defaultLocalRoot, StorageProtocol.LOCAL, null, shortcutKey = "LOCAL_ROOT", show = false)
+    }
+
+    /** Vuelve atrás un paso; devuelve false si ya se está en el inicio y no queda a dónde volver. */
     fun navigateUp(): Boolean {
         if (_selectedPaths.value.isNotEmpty()) {
             _selectedPaths.value = emptySet()
@@ -617,51 +733,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             closeSearch()
             return true
         }
+        when (_homeSection.value) {
+            HomeSection.HOME -> return false
+            HomeSection.GALLERY -> {
+                if (_galleryAlbum.value != null) _galleryAlbum.value = null else goHome()
+                return true
+            }
+            HomeSection.BROWSE -> Unit
+        }
         val current = _currentPath.value
         val proto = _currentProtocol.value
 
         if (proto == StorageProtocol.LOCAL) {
-            val file = File(current)
-            val parent = file.parentFile
-            if (parent != null && parent.canRead() && current != defaultLocalRoot && !isVolumeRoot(current)) {
-                loadDirectory(parent.absolutePath, StorageProtocol.LOCAL, null, pushHistory = false)
+            // La raíz de cada acceso directo vuelve al inicio, no a su carpeta contenedora
+            val isRoot = current == defaultLocalRoot || isVolumeRoot(current) ||
+                current == getShortcutRootPath(_activeShortcutKey.value)
+            val parent = File(current).parentFile
+            if (!isRoot && parent != null && parent.canRead()) {
+                loadDirectory(parent.absolutePath, StorageProtocol.LOCAL, null)
                 return true
             }
-        } else {
-            if (current != "/" && current.isNotEmpty()) {
-                val parent = current.trimEnd('/').substringBeforeLast('/', "")
-                val target = if (parent.isEmpty()) "/" else parent
-                loadDirectory(target, proto, _activeConnection.value, pushHistory = false)
-                return true
-            }
-        }
-
-        if (pathHistory.isNotEmpty()) {
-            val prev = pathHistory.removeLast()
-            loadDirectory(prev.first, prev.second, prev.third, pushHistory = false)
+        } else if (current != "/" && current.isNotEmpty()) {
+            val parent = current.trimEnd('/').substringBeforeLast('/', "")
+            loadDirectory(parent.ifEmpty { "/" }, proto, _activeConnection.value)
             return true
         }
-        return false
+        goHome()
+        return true
     }
 
-    fun openQuickLocalFolder(subFolder: String?, forceRoot: Boolean = false) {
-        val shortcutKey = when (subFolder) {
-            null -> "LOCAL_ROOT"
-            "DCIM/Camera" -> "LOCAL_DCIM"
-            else -> "LOCAL_$subFolder"
-        }
-        val rootDir = if (subFolder == null) File(defaultLocalRoot) else File(defaultLocalRoot, subFolder)
+    /**
+     * Abre la carpeta de un acceso directo; null es el almacenamiento interno. Con [resume] vuelve a la última
+     * subcarpeta visitada, para ir y venir entre dos lugares mientras se copia.
+     */
+    fun openQuickLocalFolder(subFolder: String?, resume: Boolean = false) {
+        val key = shortcutKey(subFolder)
+        val rootDir = File(getShortcutRootPath(key))
         if (!rootDir.exists()) rootDir.mkdirs()
         val rootPath = rootDir.absolutePath
-
-        val targetPath = if (forceRoot) {
-            connectionStorage.saveTabLastPath(shortcutKey, rootPath)
-            rootPath
-        } else {
-            val remembered = connectionStorage.getTabLastPath(shortcutKey, rootPath)
-            if (File(remembered).exists()) remembered else rootPath
-        }
-        loadDirectory(targetPath, StorageProtocol.LOCAL, null, shortcutKey = shortcutKey)
+        val target = if (resume) {
+            connectionStorage.getTabLastPath(key, rootPath).takeIf { File(it).isDirectory } ?: rootPath
+        } else rootPath
+        loadDirectory(target, StorageProtocol.LOCAL, null, shortcutKey = key)
     }
 
     fun connectAndBrowseNetwork(conn: NetworkConnection, forceRoot: Boolean = false) {
@@ -724,6 +837,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Regresa a la pestaña de resultados: recupera su ubicación, para que abrir y copiar usen su conexión. */
     fun openSearchTab() {
         val tab = _searchTab.value ?: return
+        _homeSection.value = HomeSection.BROWSE
         if (_currentPath.value != tab.rootPath || _currentProtocol.value != tab.protocol) {
             loadDirectory(tab.rootPath, tab.protocol, tab.connection, shortcutKey = tab.shortcutKey)
         }
@@ -796,7 +910,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Lo que se ve en el explorador: las acciones sobre la selección también valen para los resultados. */
-    private fun visibleItems(): List<VfsItem> = shownSearchTab.value?.results ?: _directoryItems.value
+    private fun visibleItems(): List<VfsItem> = when (_homeSection.value) {
+        HomeSection.GALLERY -> _galleryMedia.value.map { it.file }
+        else -> shownSearchTab.value?.results ?: _directoryItems.value
+    }
 
     /** Prepara la pestaña de archivos pesados en la carpeta actual; el escaneo lo inicia el usuario. */
     fun startHeavySearchFromCurrentFolder() {
@@ -905,6 +1022,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        getApplication<Application>().contentResolver.unregisterContentObserver(mediaObserver)
         runCatching { getApplication<Application>().unregisterReceiver(volumeReceiver) }
         runCatching {
             com.google.android.gms.wearable.Wearable.getCapabilityClient(getApplication<Application>())
@@ -992,8 +1110,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Apertura por defecto de un archivo: herramienta integrada o vista previa. */
     fun openFile(item: VfsItem) {
-        if (!openWithBuiltInTool(item)) openIntegratedPreview(item)
+        when {
+            openWithBuiltInTool(item) -> Unit
+            isLocalVisual(item) -> openViewer(visibleItems().filter(::isLocalVisual), item)
+            else -> openIntegratedPreview(item)
+        }
     }
+
+    private fun isLocalVisual(item: VfsItem) = item.protocol == StorageProtocol.LOCAL && item.sizeBytes > 0L &&
+        (item.category == FileCategory.IMAGE || item.category == FileCategory.VIDEO)
 
     private fun connectionFor(item: VfsItem): NetworkConnection? =
         item.connectionId?.let { id -> _savedConnections.value.find { it.id == id } } ?: _activeConnection.value
@@ -1181,6 +1306,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 _archive.value = _archive.value?.copy(extracting = false, error = archiveErrorMessage(e))
             }
+            // En otra corrutina: si se canceló la extracción, lo ya extraído también tiene que indexarse
+            viewModelScope.launch { mediaLibrary.index(listOf(dest)) }
         }
     }
 
@@ -1313,6 +1440,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val conn = item.connectionId?.let { id -> _savedConnections.value.find { it.id == id } } ?: _activeConnection.value
             val ok = vfsManager.renameItem(item, newName.trim(), conn)
             if (ok) {
+                if (item.protocol == StorageProtocol.LOCAL) mediaLibrary.index(listOf(File(item.parentPath, newName.trim())))
                 refreshCurrentDirectory()
             } else {
                 Toast.makeText(getApplication(), str(R.string.main_view_model_no_se_pudo_renombrar), Toast.LENGTH_SHORT).show()

@@ -4,12 +4,7 @@ import com.maez.qubitexplorer.ui.theme.PopupSurface
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import com.maez.qubitexplorer.ui.theme.Motion
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Usb
@@ -19,13 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -46,6 +38,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,8 +48,6 @@ import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -67,28 +59,24 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.ui.focus.FocusRequester
@@ -97,43 +85,38 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.maez.qubitexplorer.R
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maez.qubitexplorer.model.ClipboardState
-import com.maez.qubitexplorer.model.ConflictRequest
 import com.maez.qubitexplorer.model.ConflictResolution
 import com.maez.qubitexplorer.model.ExplorerSearchFilters
 import com.maez.qubitexplorer.model.ExplorerSearchTab
 import com.maez.qubitexplorer.model.FileCategory
+import com.maez.qubitexplorer.model.FolderShortcut
+import com.maez.qubitexplorer.model.shortcutKey
 import com.maez.qubitexplorer.model.NetworkConnection
 import com.maez.qubitexplorer.model.SortField
 import com.maez.qubitexplorer.model.StorageProtocol
@@ -145,30 +128,23 @@ import com.maez.qubitexplorer.services.ConnectionStorage
 import com.maez.qubitexplorer.services.TransferManager
 import com.maez.qubitexplorer.services.VfsManager
 import com.maez.qubitexplorer.ui.components.AppProgressBar
-import com.maez.qubitexplorer.ui.components.CardShape
-import com.maez.qubitexplorer.ui.components.ControlShape
 import com.maez.qubitexplorer.ui.components.EmptyState
 import com.maez.qubitexplorer.ui.components.FileThumbnailBox
 import com.maez.qubitexplorer.ui.components.GlassAlertDialog
 import com.maez.qubitexplorer.ui.components.GlassDropdownMenu
-import com.maez.qubitexplorer.ui.components.GlassIconButton
 import com.maez.qubitexplorer.ui.components.GlassSearchField
 import com.maez.qubitexplorer.ui.components.DragSelection
 import com.maez.qubitexplorer.ui.components.dragToSelect
 import com.maez.qubitexplorer.ui.components.GlassSurface
-import com.maez.qubitexplorer.ui.components.IconBadge
 import com.maez.qubitexplorer.ui.components.IconBubble
 import com.maez.qubitexplorer.ui.components.PrimaryButton
 import com.maez.qubitexplorer.ui.components.SecondaryButton
 import com.maez.qubitexplorer.ui.components.SelectChip
 import com.maez.qubitexplorer.ui.components.appTextFieldColors
 import com.maez.qubitexplorer.ui.theme.Aqua
-import com.maez.qubitexplorer.ui.theme.BgElevated
-import com.maez.qubitexplorer.ui.theme.CardDark
 import com.maez.qubitexplorer.ui.theme.Danger
 import com.maez.qubitexplorer.ui.theme.QubitExplorerTheme
 import com.maez.qubitexplorer.ui.theme.GlassBorder
-import com.maez.qubitexplorer.ui.theme.GlassCardShape
 import com.maez.qubitexplorer.ui.theme.GlassChipShape
 import com.maez.qubitexplorer.ui.theme.GlassFill
 import com.maez.qubitexplorer.ui.theme.SelectedViolet
@@ -226,9 +202,7 @@ fun parseBreadcrumbs(
 
 @Composable
 fun ExplorerScreen(
-    viewModel: MainViewModel,
-    hasAllFilesAccess: Boolean = true,
-    onRequestStoragePermissions: () -> Unit = {}
+    viewModel: MainViewModel
 ) {
     val currentPath by viewModel.currentPath.collectAsState()
     val currentProtocol by viewModel.currentProtocol.collectAsState()
@@ -254,6 +228,7 @@ fun ExplorerScreen(
     val confirmBeforeDelete by viewModel.confirmBeforeDelete.collectAsState()
     val storageVolumes by viewModel.storageVolumes.collectAsState()
     val watches by viewModel.watches.collectAsState()
+    val folderShortcuts by viewModel.folderShortcuts.collectAsState()
     LaunchedEffect(Unit) { viewModel.refreshWatches() }
 
     // PIN del enlace por Wi-Fi con el reloj
@@ -311,15 +286,14 @@ fun ExplorerScreen(
         selectedPaths = selectedPaths,
         savedConnections = savedConnections,
         confirmBeforeDelete = confirmBeforeDelete,
-        hasAllFilesAccess = hasAllFilesAccess,
-        onRequestStoragePermissions = onRequestStoragePermissions,
         vfsManager = viewModel.vfsManager,
-        getShortcutRootPath = { key -> viewModel.getShortcutRootPath(key) },
         onConnectAndBrowseNetwork = { viewModel.connectAndBrowseNetwork(it) },
         onResetTabToRoot = { key, conn, subFolder -> viewModel.resetTabToRoot(key, subFolder = subFolder, conn = conn) },
-        onOpenQuickLocalFolder = { viewModel.openQuickLocalFolder(it) },
         storageVolumes = storageVolumes,
         onOpenVolume = { viewModel.openVolume(it) },
+        folderShortcuts = folderShortcuts,
+        getShortcutRootPath = { viewModel.getShortcutRootPath(it) },
+        onOpenQuickLocalFolder = { viewModel.openQuickLocalFolder(it, resume = true) },
         watches = watches,
         onOpenWatch = { viewModel.openWatch(it) },
         onNavigateUp = { viewModel.navigateUp() },
@@ -510,6 +484,82 @@ private fun ExplorerSearchTools(
     }
 }
 
+/** Desplaza la fila de accesos hasta el que está abierto, p. ej. al llegar desde el inicio. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.keepInView(selected: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) { if (selected) requester.bringIntoView() }
+    return bringIntoViewRequester(requester)
+}
+
+/** Ruta actual con segmentos tocables; la raíz de una red o un reloj lleva el nombre del dispositivo. */
+@Composable
+private fun FolderPath(
+    currentPath: String,
+    currentProtocol: StorageProtocol,
+    activeConnection: NetworkConnection?,
+    storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume>,
+    onNavigateToPath: (String) -> Unit
+) {
+    val rootLabel = activeConnection?.name?.ifBlank { null } ?: stringResource(R.string.main_view_model_raiz)
+    val internalLabel = stringResource(R.string.explorer_interno)
+    val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes) {
+        parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes)
+    }
+    // La carpeta actual es el último segmento: que quede siempre a la vista
+    val scroll = rememberScrollState()
+    LaunchedEffect(segments, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+
+    Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+        segments.forEachIndexed { idx, segment ->
+            if (idx > 0) Text(" › ", color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            val isLast = idx == segments.lastIndex
+            Text(
+                text = segment.label,
+                color = if (isLast) TextPrimary else TextMuted,
+                fontSize = if (isLast) 16.sp else 13.sp,
+                fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .then(if (isLast) Modifier else Modifier.clickable { onNavigateToPath(segment.fullPath) })
+                    .padding(horizontal = 3.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+/** Acciones de la carpeta que no hacen falta siempre a la vista. */
+@Composable
+private fun FolderMenu(
+    onNewFolder: () -> Unit,
+    onRefresh: () -> Unit,
+    onHeavyFiles: () -> Unit,
+    onCompareDuplicates: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val actions = listOf(
+        Triple(R.string.explorer_nueva_carpeta, Icons.Default.CreateNewFolder, onNewFolder),
+        Triple(R.string.explorer_actualizar, Icons.Default.Refresh, onRefresh),
+        Triple(R.string.explorer_archivos_pesados_de_esta_carpeta, Icons.Default.Storage, onHeavyFiles),
+        Triple(R.string.explorer_comparar_duplicados_carpeta_b, Icons.AutoMirrored.Filled.CompareArrows, onCompareDuplicates)
+    )
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.explorer_opciones), tint = TextPrimary)
+        }
+        GlassDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            actions.forEach { (label, icon, action) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label), color = TextPrimary) },
+                    leadingIcon = { Icon(icon, contentDescription = null, tint = Violet) },
+                    onClick = { expanded = false; action() }
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExplorerScreenContent(
@@ -534,16 +584,15 @@ fun ExplorerScreenContent(
     selectedPaths: Set<String>,
     savedConnections: List<NetworkConnection>,
     confirmBeforeDelete: Boolean = true,
-    hasAllFilesAccess: Boolean = true,
-    onRequestStoragePermissions: () -> Unit = {},
     modifier: Modifier = Modifier,
     vfsManager: VfsManager? = null,
-    getShortcutRootPath: (String) -> String = { "/" },
     onConnectAndBrowseNetwork: (NetworkConnection) -> Unit = {},
     onResetTabToRoot: (String, NetworkConnection?, String?) -> Unit = { _, _, _ -> },
-    onOpenQuickLocalFolder: (String?) -> Unit = {},
     storageVolumes: List<com.maez.qubitexplorer.services.ExternalVolume> = emptyList(),
     onOpenVolume: (com.maez.qubitexplorer.services.ExternalVolume) -> Unit = {},
+    folderShortcuts: List<FolderShortcut> = emptyList(),
+    getShortcutRootPath: (String) -> String = { "/" },
+    onOpenQuickLocalFolder: (String?) -> Unit = {},
     watches: List<com.maez.qubitexplorer.services.WatchNode> = emptyList(),
     onOpenWatch: (com.maez.qubitexplorer.services.WatchNode) -> Unit = {},
     onNavigateUp: () -> Unit = {},
@@ -585,6 +634,7 @@ fun ExplorerScreenContent(
     onPromptCredentials: (String, Int, String, String, Boolean) -> Unit = { _, _, _, _, _ -> }
 ) {
     val isSelectionMode = selectedPaths.isNotEmpty()
+    val showSearch = isSearchOpen
 
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
@@ -615,6 +665,7 @@ fun ExplorerScreenContent(
     }
 
     val now = System.currentTimeMillis()
+    // Las redes en uso van primero y el resto al final, después de las carpetas
     val (recentNetConns, olderNetConns) = remember(savedConnections, activeConnection, currentProtocol, now) {
         savedConnections.partition { conn ->
             (activeConnection?.id == conn.id && currentProtocol != StorageProtocol.LOCAL) ||
@@ -628,8 +679,10 @@ fun ExplorerScreenContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Accesos rápidos
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Sin separación propia: cada bloque la lleva adentro para animarse con ella al aparecer y al cerrarse
+        Column(Modifier.fillMaxWidth()) {
+        // 1. Accesos directos: para copiar de un lugar a otro sin pasar por el inicio
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         // Pendrives, discos OTG y SD: algo temporal, así que asoman pegados al borde izquierdo
         // y salen del borde al conectarse (cada partición montada es un chip)
         var shownVolumes by remember { mutableStateOf(storageVolumes) }
@@ -728,6 +781,7 @@ fun ExplorerScreenContent(
                     icon = Icons.Default.Lan,
                     selected = isSelected,
                     onClick = { onConnectAndBrowseNetwork(conn) },
+                    modifier = Modifier.keepInView(isSelected),
                     accent = Violet,
                     onClear = if (isNotAtRoot) {
                         { onResetTabToRoot(key, conn, null) }
@@ -735,254 +789,68 @@ fun ExplorerScreenContent(
                 )
             }
 
-            for (conn in recentNetConns) {
-                renderNetworkChip(conn)
-            }
-
-            val localShortcuts = listOf(
-                Triple("LOCAL_ROOT", stringResource(R.string.explorer_interno), null as String?) to (Icons.Default.PhoneAndroid to Aqua),
-                Triple("LOCAL_Download", stringResource(R.string.explorer_descargas), "Download") to (Icons.Default.Download to Violet),
-                Triple("LOCAL_DCIM", stringResource(R.string.explorer_camara), "DCIM/Camera") to (Icons.Default.CameraAlt to Aqua),
-                Triple("LOCAL_Movies", stringResource(R.string.explorer_videos), "Movies") to (Icons.Default.Movie to Violet),
-                Triple("LOCAL_Pictures", stringResource(R.string.explorer_imagenes), "Pictures") to (Icons.Default.Image to Aqua)
-            )
-
-            for ((info, style) in localShortcuts) {
-                val (key, label, subFolder) = info
-                val (icon, accent) = style
+            @Composable
+            fun renderFolderChip(label: String, icon: ImageVector, subFolder: String?) {
+                val key = shortcutKey(subFolder)
                 val rootPath = getShortcutRootPath(key)
                 val isSelected = currentProtocol == StorageProtocol.LOCAL && activeShortcutKey == key
-                val remembered = rememberedTabPaths[key]
-                val isNotAtRoot = if (isSelected) {
-                    currentPath != rootPath
-                } else {
-                    remembered != null && remembered != rootPath
-                }
+                val shownPath = if (isSelected) currentPath else rememberedTabPaths[key]
                 SelectChip(
                     text = label,
                     icon = icon,
                     selected = isSelected,
                     onClick = { onOpenQuickLocalFolder(subFolder) },
-                    accent = accent,
-                    onClear = if (isNotAtRoot) {
+                    modifier = Modifier.keepInView(isSelected),
+                    accent = Aqua,
+                    onClear = if (shownPath != null && shownPath != rootPath) {
                         { onResetTabToRoot(key, null, subFolder) }
                     } else null
                 )
             }
 
+            for (conn in recentNetConns) {
+                renderNetworkChip(conn)
+            }
+            renderFolderChip(stringResource(R.string.explorer_interno), Icons.Default.PhoneAndroid, null)
+            for (shortcut in folderShortcuts) {
+                renderFolderChip(stringResource(shortcut.kind.labelRes), shortcut.kind.style().first, shortcut.subFolder)
+            }
             for (conn in olderNetConns) {
                 renderNetworkChip(conn)
             }
         }
         }
 
-        // Sin separación propia: la del portapapeles va dentro del panel para animarse con él al cerrarse
-        Column(Modifier.fillMaxWidth()) {
-        // 2. Tarjeta de Carpeta Actual (Segmentos de ruta)
-        GlassSurface(
-            shape = GlassCardShape,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(GlassChipShape)
-                        .background(Violet.copy(alpha = 0.18f))
-                        .clickable { onNavigateUp() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowUpward,
-                        contentDescription = stringResource(R.string.explorer_subir_nivel),
-                        tint = Violet,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    val badge = when (currentProtocol) {
-                        StorageProtocol.LOCAL -> stringResource(R.string.explorer_almacenamiento_local)
-                        StorageProtocol.SMB -> stringResource(R.string.explorer_red_smb, activeConnection?.name ?: activeConnection?.host.orEmpty())
-                        StorageProtocol.FTP -> stringResource(R.string.explorer_red_ftp, activeConnection?.name ?: activeConnection?.host.orEmpty())
-                        StorageProtocol.WEAR -> stringResource(R.string.explorer_reloj, activeConnection?.name.orEmpty())
-                    }
-                    Text(
-                        text = badge,
-                        color = Violet,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val rootLabel = stringResource(R.string.main_view_model_raiz)
-                        val internalLabel = stringResource(R.string.explorer_interno)
-                        val segments = remember(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes) {
-                            parseBreadcrumbs(currentPath, currentProtocol, rootLabel, internalLabel, storageVolumes)
-                        }
-                        segments.forEachIndexed { idx, segment ->
-                            if (idx > 0) {
-                                Text(" › ", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            val isLast = idx == segments.lastIndex
-                            Text(
-                                text = segment.label,
-                                color = if (isLast) TextPrimary else TextMuted,
-                                fontSize = 13.sp,
-                                fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .then(
-                                        if (!isLast) Modifier.clickable { onNavigateToPath(segment.fullPath) }
-                                        else Modifier
-                                    )
-                                    .padding(horizontal = 3.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(icon = Icons.Default.Storage, onClick = onSetFolderA, tint = WarningAmber, contentDescription = stringResource(R.string.explorer_archivos_pesados_de_esta_carpeta))
-                    GlassIconButton(icon = Icons.AutoMirrored.Filled.CompareArrows, onClick = onSetFolderB, tint = Aqua, contentDescription = stringResource(R.string.explorer_comparar_dups_b))
-                }
-            }
-        }
-
-
-
-        // 4. Portapapeles flotante
-        // Se expande con el progreso de la transferencia y se contrae al terminar
-        val transferJobs by TransferManager.jobs.collectAsState()
-        val activeTransferJobs = remember(transferJobs) {
-            transferJobs.filter { it.status == TransferStatus.RUNNING || it.status == TransferStatus.QUEUED }
-        }
-        val hasActiveTransfers = activeTransferJobs.isNotEmpty()
-        var shownJobId by remember { mutableStateOf<String?>(null) }
-        var showTransferProgress by remember { mutableStateOf(false) }
-        var lastClipboard by remember { mutableStateOf(clipboard) }
-        LaunchedEffect(activeTransferJobs.firstOrNull()?.id) {
-            activeTransferJobs.firstOrNull()?.let { shownJobId = it.id }
-        }
-        LaunchedEffect(clipboard) {
-            if (clipboard.items.isNotEmpty()) lastClipboard = clipboard
-        }
-        LaunchedEffect(hasActiveTransfers) {
-            if (hasActiveTransfers) {
-                showTransferProgress = true
-            } else if (showTransferProgress) {
-                delay(TRANSFER_DONE_HOLD_MS) // Deja ver el resultado antes de contraerse
-                showTransferProgress = false
-            }
-        }
-        val shownJob = transferJobs.firstOrNull { it.id == shownJobId }
-
-        AnimatedVisibility(
-            visible = clipboard.items.isNotEmpty() || showTransferProgress,
-            enter = Motion.progressEnter,
-            exit = if (shownJob != null) Motion.progressExit else Motion.panelExit
-        ) {
-            GlassSurface(
-                shape = GlassChipShape,
-                borderColor = Aqua,
-                modifier = Modifier
-                    .padding(top = 10.dp)
-                    .fillMaxWidth()
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                AnimatedVisibility(visible = clipboard.items.isNotEmpty(), enter = Motion.progressEnter, exit = Motion.progressExit) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    val shownClipboard = if (clipboard.items.isNotEmpty()) clipboard else lastClipboard
-                    val actionLabel = if (shownClipboard.isMove) stringResource(R.string.explorer_mover) else stringResource(R.string.explorer_copiar)
-                    val summaryLabel = if (shownClipboard.items.size == 1) {
-                        shownClipboard.items.first().name
-                    } else {
-                        stringResource(R.string.explorer_elementos, shownClipboard.items.size)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = if (shownClipboard.isMove) Icons.Default.ContentCut else Icons.Default.ContentCopy,
-                            contentDescription = null,
-                            tint = Aqua,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "$actionLabel: $summaryLabel",
-                            color = TextPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SecondaryButton(
-                            text = stringResource(R.string.explorer_pegar_aqui),
-                            icon = Icons.Default.ContentPaste,
-                            onClick = onPasteClipboard,
-                            tint = Aqua
-                        )
-                        IconButton(onClick = onClearClipboard, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.explorer_cancelar), tint = Danger, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-                }
-                AnimatedVisibility(visible = showTransferProgress, enter = Motion.progressEnter, exit = Motion.progressExit) {
-                    shownJob?.let { job ->
-                        TransferProgressSection(
-                            job = job,
-                            activeCount = activeTransferJobs.size,
-                            onClick = { showTransfersSheet = true }
-                        )
-                    }
-                }
-                }
-            }
-        }
-
-        }
-
-        // 5. Barra de herramientas: la lupa se expande empujando los iconos, que se agrupan en un botón
-        val showSearch = isSearchOpen
-        val collapseSearch = onCloseSearch
-        // Al seleccionar, la barra de selección entra desde la izquierda y ocupa el lugar de las herramientas
+        // 2. Barra única: volver, ruta (o búsqueda) y el menú con las acciones de la carpeta.
+        // Al seleccionar, la barra de selección entra desde la izquierda y ocupa su lugar
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
             androidx.compose.animation.AnimatedVisibility(visible = !isSelectionMode, enter = Motion.toolsEnter, exit = Motion.toolsExit) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    Box(modifier = Modifier.animateContentSize(animationSpec = Motion.elastic())) {
-                        if (showSearch) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.a11y_back), tint = TextPrimary)
+                    }
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = showSearch,
+                        transitionSpec = { fadeIn(Motion.fade()).togetherWith(fadeOut(Motion.fade())) },
+                        contentAlignment = Alignment.CenterStart,
+                        label = "PathOrSearch",
+                        modifier = Modifier.weight(1f)
+                    ) { searching ->
+                        if (searching) {
                             GlassSearchField(
                                 value = quickFilter,
                                 onValueChange = onSetQuickFilter,
                                 placeholder = stringResource(R.string.explorer_buscar_aqui_y_en_subcarpetas),
                                 height = 48.dp,
                                 focusRequester = searchFocusRequester,
-                                onClose = { collapseSearch() },
+                                onClose = onCloseSearch,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             LaunchedEffect(Unit) {
@@ -990,91 +858,23 @@ fun ExplorerScreenContent(
                                 if (quickFilter.isBlank()) searchFocusRequester.requestFocus()
                             }
                         } else {
-                            GlassIconButton(
-                                icon = Icons.Default.Search,
-                                onClick = onOpenSearch,
-                                tint = Aqua,
-                                contentDescription = stringResource(R.string.explorer_buscar)
-                            )
+                            FolderPath(currentPath, currentProtocol, activeConnection, storageVolumes, onNavigateToPath)
                         }
                     }
-                }
-
-                // Iconos agrupados mientras se busca: tocar el botón los devuelve a su sitio
-                AnimatedVisibility(
-                    visible = showSearch,
-                    enter = Motion.popEnter + Motion.inlineEnter,
-                    exit = Motion.popExit + Motion.inlineExit
-                ) {
-                    GlassIconButton(
-                        icon = Icons.Default.Tune,
-                        onClick = { collapseSearch() },
-                        tint = Violet,
-                        contentDescription = stringResource(R.string.explorer_mostrar_herramientas),
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = !showSearch,
-                    enter = Motion.inlineEnter,
-                    exit = Motion.inlineExit
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box {
-                            GlassIconButton(
-                                icon = Icons.AutoMirrored.Filled.Sort,
-                                onClick = { showSortMenu = true },
-                                tint = Violet,
-                                contentDescription = stringResource(R.string.explorer_ordenar)
-                            )
-                            GlassDropdownMenu(
-                                expanded = showSortMenu,
-                                onDismissRequest = { showSortMenu = false }
-                            ) {
-                                SortField.entries.forEach { field ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            val arrow = if (sortField == field) (if (sortAsc) " ↑" else " ↓") else ""
-                                            Text(stringResource(R.string.explorer_ordenar_por_2, stringResource(field.labelRes), arrow), color = TextPrimary, fontSize = 13.sp)
-                                        },
-                                        onClick = {
-                                            val nextAsc = if (sortField == field) !sortAsc else field.defaultAscending
-                                            onSetSorting(field, nextAsc)
-                                            showSortMenu = false
-                                        }
-                                    )
-                                }
+                    AnimatedVisibility(visible = !showSearch, enter = Motion.inlineEnter, exit = Motion.inlineExit) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onOpenSearch) {
+                                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.explorer_buscar), tint = TextPrimary)
                             }
+                            FolderMenu(
+                                onNewFolder = { showNewFolderDialog = true },
+                                onRefresh = onRefreshDirectory,
+                                onHeavyFiles = onSetFolderA,
+                                onCompareDuplicates = onSetFolderB
+                            )
                         }
-
-                        GlassIconButton(
-                            icon = Icons.Default.Refresh,
-                            onClick = onRefreshDirectory,
-                            tint = TextMuted,
-                            contentDescription = stringResource(R.string.explorer_actualizar)
-                        )
-
-                        GlassIconButton(
-                            icon = Icons.Default.CreateNewFolder,
-                            onClick = { showNewFolderDialog = true },
-                            tint = Aqua,
-                            contentDescription = stringResource(R.string.explorer_nueva_carpeta)
-                        )
-
-                        GlassIconButton(
-                            icon = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                            onClick = onToggleGridView,
-                            tint = Violet,
-                            contentDescription = stringResource(R.string.explorer_cambiar_vista)
-                        )
                     }
                 }
-            }
             }
             androidx.compose.animation.AnimatedVisibility(
                 visible = isSelectionMode,
@@ -1147,6 +947,105 @@ fun ExplorerScreenContent(
             }
         }
 
+        // 4. Portapapeles flotante
+        // Se expande con el progreso de la transferencia y se contrae al terminar
+        val transferJobs by TransferManager.jobs.collectAsState()
+        val activeTransferJobs = remember(transferJobs) {
+            transferJobs.filter { it.status == TransferStatus.RUNNING || it.status == TransferStatus.QUEUED }
+        }
+        val hasActiveTransfers = activeTransferJobs.isNotEmpty()
+        var shownJobId by remember { mutableStateOf<String?>(null) }
+        var showTransferProgress by remember { mutableStateOf(false) }
+        var lastClipboard by remember { mutableStateOf(clipboard) }
+        LaunchedEffect(activeTransferJobs.firstOrNull()?.id) {
+            activeTransferJobs.firstOrNull()?.let { shownJobId = it.id }
+        }
+        LaunchedEffect(clipboard) {
+            if (clipboard.items.isNotEmpty()) lastClipboard = clipboard
+        }
+        LaunchedEffect(hasActiveTransfers) {
+            if (hasActiveTransfers) {
+                showTransferProgress = true
+            } else if (showTransferProgress) {
+                delay(TRANSFER_DONE_HOLD_MS) // Deja ver el resultado antes de contraerse
+                showTransferProgress = false
+            }
+        }
+        val shownJob = transferJobs.firstOrNull { it.id == shownJobId }
+
+        AnimatedVisibility(
+            visible = clipboard.items.isNotEmpty() || showTransferProgress,
+            enter = Motion.progressEnter,
+            exit = if (shownJob != null) Motion.progressExit else Motion.panelExit
+        ) {
+            GlassSurface(
+                shape = GlassChipShape,
+                borderColor = Aqua,
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .fillMaxWidth()
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                AnimatedVisibility(visible = clipboard.items.isNotEmpty(), enter = Motion.progressEnter, exit = Motion.progressExit) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val shownClipboard = if (clipboard.items.isNotEmpty()) clipboard else lastClipboard
+                    val actionLabel = if (shownClipboard.isMove) stringResource(R.string.explorer_mover) else stringResource(R.string.explorer_copiar)
+                    val summaryLabel = if (shownClipboard.items.size == 1) {
+                        shownClipboard.items.first().name
+                    } else {
+                        pluralStringResource(R.plurals.explorer_elementos, shownClipboard.items.size, shownClipboard.items.size)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(
+                            imageVector = if (shownClipboard.isMove) Icons.Default.ContentCut else Icons.Default.ContentCopy,
+                            contentDescription = null,
+                            tint = Aqua,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "$actionLabel: $summaryLabel",
+                            color = TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SecondaryButton(
+                            text = stringResource(R.string.explorer_pegar_aqui),
+                            icon = Icons.Default.ContentPaste,
+                            onClick = onPasteClipboard,
+                            tint = Aqua
+                        )
+                        IconButton(onClick = onClearClipboard, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.explorer_cancelar), tint = Danger, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                }
+                AnimatedVisibility(visible = showTransferProgress, enter = Motion.progressEnter, exit = Motion.progressExit) {
+                    shownJob?.let { job ->
+                        TransferProgressSection(
+                            job = job,
+                            activeCount = activeTransferJobs.size,
+                            onClick = { showTransfersSheet = true }
+                        )
+                    }
+                }
+                }
+            }
+        }
+
+        }
+
         // Herramientas de búsqueda: se quedan a la vista junto con los resultados
         AnimatedVisibility(visible = showSearch, enter = Motion.panelEnter, exit = Motion.panelExit) {
             ExplorerSearchTools(
@@ -1158,18 +1057,56 @@ fun ExplorerScreenContent(
             )
         }
 
-        Text(
-            text = when {
-                isDeepSearching -> stringResource(R.string.explorer_resultados_buscando, filteredItems.size)
-                deepResults != null && searchFilters.includeSubfolders -> stringResource(R.string.explorer_resultados_incluye_subcarpetas, filteredItems.size)
-                deepResults != null -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
-                quickFilter.isBlank() -> stringResource(R.string.explorer_elementos, filteredItems.size)
-                else -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
-            },
-            color = TextMuted,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = when {
+                    isDeepSearching -> stringResource(R.string.explorer_resultados_buscando, filteredItems.size)
+                    deepResults != null && searchFilters.includeSubfolders -> stringResource(R.string.explorer_resultados_incluye_subcarpetas, filteredItems.size)
+                    deepResults != null -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
+                    quickFilter.isBlank() -> pluralStringResource(R.plurals.explorer_elementos, filteredItems.size, filteredItems.size)
+                    else -> stringResource(R.string.explorer_resultados_en_esta_carpeta, filteredItems.size)
+                },
+                color = TextMuted,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+            )
+            if (!showSearch) {
+                Box {
+                    TextButton(onClick = { showSortMenu = true }) {
+                        Text(
+                            "${stringResource(sortField.labelRes)} ${if (sortAsc) "↑" else "↓"}",
+                            color = Violet,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    GlassDropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
+                        SortField.entries.forEach { field ->
+                            DropdownMenuItem(
+                                text = {
+                                    val arrow = if (sortField == field) (if (sortAsc) " ↑" else " ↓") else ""
+                                    Text(stringResource(R.string.explorer_ordenar_por_2, stringResource(field.labelRes), arrow), color = TextPrimary, fontSize = 13.sp)
+                                },
+                                onClick = {
+                                    onSetSorting(field, if (sortField == field) !sortAsc else field.defaultAscending)
+                                    showSortMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            IconButton(onClick = onToggleGridView) {
+                Icon(
+                    imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                    contentDescription = stringResource(R.string.explorer_cambiar_vista),
+                    tint = Violet,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
 
         if (isLoading && !isShowingResults) {
             Box(
@@ -1675,7 +1612,7 @@ fun ExplorerScreenContent(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${stringResource(job.type.labelRes)}: ${job.currentFileName.ifBlank { stringResource(R.string.explorer_elementos, job.totalFiles) }}",
+                                            text = "${stringResource(job.type.labelRes)}: ${job.currentFileName.ifBlank { pluralStringResource(R.plurals.explorer_elementos, job.totalFiles, job.totalFiles) }}",
                                             color = TextPrimary,
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
