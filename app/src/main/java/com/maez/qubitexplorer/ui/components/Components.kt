@@ -1224,8 +1224,10 @@ fun Modifier.dragToSelect(
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val endedEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 while (true) {
-                    val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                        .firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                    // Con un segundo dedo es un pellizco, no una pulsación larga
+                    if (changes.count { it.pressed } > 1) return@withTimeoutOrNull true
+                    val change = changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
                     if (!change.pressed) return@withTimeoutOrNull true
                     if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                         return@withTimeoutOrNull true
