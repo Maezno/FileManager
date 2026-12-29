@@ -85,7 +85,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 object ThumbnailCache {
-    private val cache = object : LruCache<String, ImageBitmap>(120) {}
+    // Acotado por memoria y no por cantidad: hay miniaturas de lista y también imágenes grandes del visor
+    private val cache = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 8 / 1024).toInt()) {
+        override fun sizeOf(key: String, value: ImageBitmap) = (value.width * value.height * 4 / 1024).coerceAtLeast(1)
+    }
 
     fun get(key: String): ImageBitmap? = cache.get(key)
     fun put(key: String, bitmap: ImageBitmap) {
